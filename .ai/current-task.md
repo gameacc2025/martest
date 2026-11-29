@@ -1247,3 +1247,13 @@ The lead must maintain this checklist and update it as work progresses.
 12. **DONE:** Authenticated Playwright B2C add-to-cart → address → checkout → order → sandbox payment → order history and B2B Company RFQ creation pass together in the same 9/9 browser run. **STILL OPEN:** owner-local Windows/Docker/PostgreSQL preflight and wider mobile/browser accessibility coverage.
 
 ---
+
+
+## 2026-11-29 — A11Y-CONTRAST-TOKENS-01 — Correct low-contrast muted and placeholder text
+
+- **Status:** Code and regression assertions committed; automated execution evidence is not yet available for these commits.
+- **Audit finding:** The light-theme muted text token `#627D98` measured approximately 3.95:1 against the page surface `#F0F7FA`, below WCAG AA 4.5:1 for normal text. Light placeholder `#94A3B8` measured approximately 2.56:1 against white. Dark placeholder `#71869B` measured approximately 4.18:1 against `#122438`.
+- **Fix:** Updated shared light muted text to `#536B83`, light form placeholder to `#64748B`, and dark form placeholder to `#8FA6BC`. Updated the legacy secondary-text compatibility token to match the improved light muted color.
+- **Regression coverage:** Added WCAG contrast-ratio calculations and assertions for the light muted text, light placeholder and dark placeholder pairs in `apps/website/src/assets/marketplace-theme.test.js`.
+- **Commits:** Theme `88d5a09b36aa6add36f80926823ff129b1edbfdb`; test `83244a5ca7112511062532067cadf5d95717a5c0`.
+- **Validation boundary:** The GitHub connector returned no combined status checks and no workflow runs for the test commit at audit time. Do not mark this slice test-passed until CI is observed or run in the owner environment. This token-level check is not a full rendered-component contrast audit.
