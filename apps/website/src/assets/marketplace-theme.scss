@@ -101,7 +101,7 @@
 .public-shell .public-main { background: var(--ds-page-bg); color: var(--ds-text-primary); }
 .public-shell .public-footer {
   background: linear-gradient(135deg, var(--ds-color-brand-deep), var(--ds-color-brand-deep) 55%, var(--ds-color-brand-dark)) !important;
-  border-top: 1px solid color-mix(in srgb, var(--ds-brand-primary) 14.000000000000002%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--ds-brand-primary) 14%, transparent);
 }
 .public-shell .public-footer-brand { color: var(--ds-color-on-brand); }
 .public-shell .public-footer-about-text,
@@ -181,7 +181,7 @@
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--ds-brand-primary) 18%, transparent), transparent 46%, color-mix(in srgb, var(--ds-brand-accent) 14.000000000000002%, transparent));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--ds-brand-primary) 18%, transparent), transparent 46%, color-mix(in srgb, var(--ds-brand-accent) 14%, transparent));
 }
 .public-shell .reference-home .hero .feat > * { position: relative; z-index: 1; }
 .public-shell .reference-home .hero .feat .img {
@@ -254,7 +254,7 @@
 .public-shell .reference-products .fl:hover,
 .public-shell .reference-categories .cb:hover {
   transform: translateY(-4px);
-  border-color: color-mix(in srgb, var(--ds-brand-primary) 57.99999999999999%, transparent);
+  border-color: color-mix(in srgb, var(--ds-brand-primary) 58%, transparent);
   box-shadow: 0 14px 32px rgba(10,22,37,.12), 0 0 24px color-mix(in srgb, var(--ds-brand-primary) 12%, transparent);
 }
 .public-shell .reference-home .cat i,
@@ -265,7 +265,7 @@
 }
 :root.app-dark .public-shell .reference-home .cat i,
 :root.app-dark .public-shell .reference-categories .cb .t i,
-:root.app-dark .public-shell .reference-home .bi i { background: color-mix(in srgb, var(--ds-brand-primary) 14.000000000000002%, transparent); color: var(--ds-brand-primary); }
+:root.app-dark .public-shell .reference-home .bi i { background: color-mix(in srgb, var(--ds-brand-primary) 14%, transparent); color: var(--ds-brand-primary); }
 
 .public-shell .reference-home .b1,
 .public-shell .reference-products .b1,
@@ -285,7 +285,7 @@
 .public-shell .reference-products .fab:hover,
 .public-shell .reference-categories .fab:hover {
   background: linear-gradient(100deg, var(--ds-brand-primary-hover), var(--ds-primary-button));
-  box-shadow: 0 12px 28px color-mix(in srgb, var(--ds-brand-primary) 28.000000000000004%, transparent);
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--ds-brand-primary) 28%, transparent);
 }
 .public-shell .reference-home .b2,
 .public-shell .reference-products .b2,
@@ -296,7 +296,7 @@
 
 .public-shell .reference-home .p .im,
 .public-shell .reference-products .p .im {
-  background: radial-gradient(circle at 22% 20%, color-mix(in srgb, var(--ds-brand-primary) 14.000000000000002%, transparent), transparent 54%), var(--ds-hero-gradient);
+  background: radial-gradient(circle at 22% 20%, color-mix(in srgb, var(--ds-brand-primary) 14%, transparent), transparent 54%), var(--ds-hero-gradient);
 }
 .public-shell .reference-home .rfq { background: linear-gradient(115deg,rgba(34,211,238,.08),transparent 55%),var(--ds-card-bg); }
 .public-shell .reference-home .brands span {
