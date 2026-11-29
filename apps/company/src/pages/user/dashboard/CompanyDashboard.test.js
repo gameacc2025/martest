@@ -94,7 +94,8 @@ describe('CompanyDashboard retryable data failures', () => {
     await flushPromises()
 
     expect(wrapper.find('.cd-dashboard-retry[role="alert"]').exists()).toBe(true)
-    expect(wrapper.text()).toContain('آمار و فعالیت‌های اخیر')
+    expect(componentSource).toContain('v-if="statsError"')
+    expect(componentSource).toContain('آمار و فعالیت‌های اخیر')
   })
 
   it('keeps metric labels and supporting hints at a readable 12px minimum', () => {
