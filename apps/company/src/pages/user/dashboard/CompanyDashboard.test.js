@@ -34,8 +34,9 @@ const emptyList = () => ({ data: { data: [], meta: { total: 0 } } })
 const emptyStats = () => ({
   data: {
     data: {
-      received: { total: 0, byStatus: { SUBMITTED: 0, OPEN: 0, CLOSED: 0, COMPLETED: 0, EXPIRED: 0 } },
-      responses: { total: 0, awaiting: 0, successRate: 0 },
+      sent: { total: 0, byStatus: {} },
+      received: { total: 0, byStatus: { SUBMITTED: 0, OPEN: 0, CLOSED: 0, COMPLETED: 0, EXPIRED: 0 }, new: 0, closed: 0 },
+      responses: { total: 0, byStatus: {}, awaiting: 0, selected: 0, successRate: 0 },
       recentInquiries: [],
       recentResponses: [],
     },
@@ -80,6 +81,20 @@ describe('CompanyDashboard retryable data failures', () => {
     expect(mocks.listInquiries).toHaveBeenCalledTimes(2)
     expect(mocks.myProducts).toHaveBeenCalledTimes(16)
     expect(wrapper.find('.cd-dashboard-retry').exists()).toBe(false)
+  })
+
+  it('rejects malformed successful stats payloads and keeps the retryable error state', async () => {
+    mocks.getStats.mockReset().mockResolvedValue({
+      data: { data: { received: { total: 'bad', byStatus: {} }, recentResponses: {} } },
+    })
+    mocks.listInquiries.mockReset().mockResolvedValue(emptyList())
+    mocks.myProducts.mockReset().mockResolvedValue(emptyList())
+
+    wrapper = mountDashboard()
+    await flushPromises()
+
+    expect(wrapper.find('.cd-dashboard-retry[role="alert"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('آمار و فعالیت‌های اخیر')
   })
 
   it('keeps metric labels and supporting hints at a readable 12px minimum', () => {
