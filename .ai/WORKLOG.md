@@ -910,3 +910,16 @@ Still open / blocked:
 - **Fresh PostgreSQL migration PASS:** [46273164905](https://github.com/gameacc2025/martest/actions/runs/46273164905) — all 19 migrations applied; 101 Prisma models/table parity passed.
 - **Runtime + Browser PASS:** [46273164904](https://github.com/gameacc2025/martest/actions/runs/46273164904) — service health, migrations, seeds twice/idempotency, B2C catalog/checkout/order/payment/reservation lifecycle, concurrency, CRM transaction checks, AD-1/AD-3 grants, 12/12 Playwright including authenticated B2C purchase + sandbox payment alongside B2B Company RFQ, and teardown.
 - **Scope boundary:** This does not complete the full F4/F5 audit. Dropdowns/accordions across every route, zoom/reflow, rendered contrast and owner-local Windows/Docker remain open.
+
+
+## 2026-11-29 — A11Y-MEGAMENU-FOCUS-01 — Restore keyboard focus after Escape
+
+- **Status:** COMPLETE for the shared Website MegaMenu Escape close path.
+- **Finding:** MegaMenu already closed on Escape, but did not restore keyboard focus to the trigger; the previously focused category control was removed with the dropdown, leaving focus at the document body.
+- **Fix:** Escape now closes the dropdown and focuses the persistent trigger. The trigger retains `aria-expanded` and `aria-controls`; the misleading `aria-haspopup="true"` (which implied an ARIA menu role the panel does not implement) was removed.
+- **Regression coverage:** Updated `packages/shared-ui/components/common/MegaMenu.test.js` to focus a category control, press Escape and assert focus returns to the trigger.
+- **Exact tested code SHA:** `cb0fb99aeb9a5187f6f828ab3e79e72c22a16ce9` on existing `main`.
+- **CI PASS:** [46273799372](https://github.com/gameacc2025/martest/actions/runs/46273799372) — 499 frontend/shared tests across 82 files (MegaMenu 4/4; TemConfirmModal 3/3), 1,946 backend tests and all three production builds.
+- **Fresh PostgreSQL migration PASS:** [46273799364](https://github.com/gameacc2025/martest/actions/runs/46273799364) — 19 migrations and 101 Prisma model/table parity.
+- **Runtime + Browser PASS:** [46273799388](https://github.com/gameacc2025/martest/actions/runs/46273799388) — seed-twice/idempotency, 90 demo retail balances preserved, B2C catalog/checkout/order/payment/reservation, concurrency, CRM, AD-1/AD-3 and 12/12 Playwright including authenticated B2C purchase + sandbox payment alongside B2B Company RFQ; teardown successful.
+- **Scope boundary:** This closes only the MegaMenu Escape focus-return defect. Other dropdowns, dialogs and accordions still require route-wide keyboard verification.
