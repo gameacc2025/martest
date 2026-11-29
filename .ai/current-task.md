@@ -1,5 +1,19 @@
 # PROJECT-WIDE-AUDIT-AND-REPAIR-2026-11-19
 
+## 2026-11-29 — WEBSITE-THEME-ALPHA-01 — Repair translucent brand colors
+
+- **Status:** DONE for Website shared-theme alpha declarations.
+- **Defect:** 27 declarations used `rgba(var(--ds-...), alpha)` while the design tokens contain hex color values (for example `#22D3EE`), which is invalid CSS syntax. These declarations silently dropped intended translucent borders, glows, backgrounds and shadows.
+- **Fix:** Replaced the invalid interpolations with standards-based `color-mix(in srgb, var(--token) N%, transparent)`; normalized percentage values to avoid floating-point artifacts.
+- **Regression test:** Added a guard that rejects `rgba(var(--ds-...)` and asserts representative valid alpha declarations.
+- **Exact tested code SHA:** `28e07ace0c23b29a0fc3362722a499f84141c042`.
+- **CI PASS:** [46254992457](https://github.com/gameacc2025/martest/actions/runs/46254992457).
+- **Fresh PostgreSQL migration PASS:** [46254992430](https://github.com/gameacc2025/martest/actions/runs/46254992430).
+- **Runtime + browser PASS:** [46254992466](https://github.com/gameacc2025/martest/actions/runs/46254992466).
+- **Remaining:** This fixes token alpha syntax, not a complete screenshot-based contrast, visual-regression, responsive or keyboard accessibility audit.
+
+---
+
 ## 2026-11-29 — ADMIN-MOBILE-TABLE-OVERFLOW-01 — Responsive dashboard table containment
 
 - **Status:** DONE for the inspected Admin Dashboard mobile table.
@@ -44,10 +58,10 @@
 
 
 
-**Status:** 2026-11-29 — Latest dashboard hardening, inquiry-stats contract validation and Admin mobile table overflow fix passed CI, fresh PostgreSQL migration validation and Docker/runtime/browser validation on `main`. Admin dashboard permission denial no longer self-redirects; Company dashboard validates inquiry-stats payloads and preserves legitimate zero-count groupBy statuses; mobile Admin table rows no longer add horizontal margins beyond their container. Workstreams A–D and B2C+B2B bounded acceptance remain verified. Overall project audit is PARTIAL: F2 date/timezone and performance SLO; route-wide F3, design/contrast F4, accessibility F5; owner-local and live-provider gates remain open.
+**Status:** 2026-11-29 — Latest dashboard hardening, inquiry-stats contract validation, Admin mobile table containment and Website alpha-color CSS repair passed CI, fresh PostgreSQL migration validation and Docker/runtime/browser validation on `main`. Admin permission denial is explicit; Company stats are contract-validated; Admin mobile rows stay within their container; translucent Website brand tokens now use valid `color-mix()` CSS. Workstreams A–D and B2C+B2B bounded acceptance remain verified. Overall project audit is PARTIAL: F2 date/timezone and performance SLO; route-wide F3, design/contrast F4, accessibility F5; owner-local and live-provider gates remain open.
 **Repository:** gameacc2025/martest  
 **Integration branch:** main only; lead owns serialized writes/commits/pushes.  
-**Latest fully tested code SHA:** `9022767a5a5c3be44361d345f54783f46f60c64c`
+**Latest fully tested code SHA:** `28e07ace0c23b29a0fc3362722a499f84141c042`
 
 ## 2026-11-26 — PRODUCT-ROUTE-FAQ-A11Y-01 — Nested-resource permission matrix and B2C FAQ accuracy
 
