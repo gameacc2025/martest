@@ -22,7 +22,7 @@ import BrandMark from '../common/BrandMark.vue'
  * Collapse is a desktop concept; on mobile the parent renders this as a full
  * drawer and passes `collapsed = false`.
  */
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 
 const props = defineProps({
@@ -41,6 +41,60 @@ const route = useRoute()
 
 // Track which parent submenus are open (keyed by title).
 const openGroups = ref({})
+const sidebarRef = ref(null)
+let previouslyFocusedElement = null
+
+function getMobileFocusableElements() {
+  if (!sidebarRef.value) return []
+  return Array.from(sidebarRef.value.querySelectorAll(
+    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+  )).filter((element) => {
+    const hiddenSubmenu = element.closest('.dash-sidebar-sublist')?.style.display === 'none'
+    return !hiddenSubmenu && !element.hasAttribute('hidden') && element.getAttribute('aria-hidden') !== 'true'
+  })
+}
+
+function restoreMobileFocus() {
+  if (previouslyFocusedElement?.isConnected) previouslyFocusedElement.focus()
+  previouslyFocusedElement = null
+}
+
+watch(
+  () => props.mobileOpen,
+  async (isOpen, wasOpen) => {
+    if (isOpen) {
+      if (!wasOpen && typeof document !== 'undefined') previouslyFocusedElement = document.activeElement
+      await nextTick()
+      if (props.mobileOpen) (getMobileFocusableElements()[0] || sidebarRef.value)?.focus()
+    } else if (wasOpen) {
+      await nextTick()
+      restoreMobileFocus()
+    }
+  },
+  { immediate: true },
+)
+
+function handleMobileKeydown(event) {
+  if (!props.mobileOpen || event.key !== 'Tab') return
+  const items = getMobileFocusableElements()
+  if (!items.length) {
+    event.preventDefault()
+    sidebarRef.value?.focus()
+    return
+  }
+
+  const first = items[0]
+  const last = items[items.length - 1]
+  if (event.shiftKey && (document.activeElement === first || !sidebarRef.value.contains(document.activeElement))) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && (document.activeElement === last || !sidebarRef.value.contains(document.activeElement))) {
+    event.preventDefault()
+    first.focus()
+  }
+}
+
+onBeforeUnmount(restoreMobileFocus)
 
 function isItemActive(item) {
   if (!item.route || route.name !== item.route) return false

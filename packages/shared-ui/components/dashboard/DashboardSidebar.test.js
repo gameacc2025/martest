@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { mount, flushPromises } from '@vue/test-utils'
 
 vi.mock('vue-router', () => ({
   useRoute: () => ({ name: null }),
@@ -59,6 +59,52 @@ describe('DashboardSidebar mobile drawer semantics', () => {
   })
 })
 
+
+
+  it('traps mobile drawer Tab navigation and restores focus to its opener', async () => {
+    const opener = document.createElement('button')
+    opener.textContent = 'Open navigation'
+    document.body.append(opener)
+    opener.focus()
+
+    const wrapper = mount(DashboardSidebar, {
+      attachTo: document.body,
+      props: {
+        mobileOpen: false,
+        menuItems: [{
+          section: 'ناوبری',
+          items: [
+            { title: 'گروه اول', icon: 'pi pi-home', children: [] },
+            { title: 'گروه دوم', icon: 'pi pi-cog', children: [] },
+          ],
+        }],
+      },
+      global: {
+        stubs: { BrandMark: true, Badge: true, RouterLink: true },
+        directives: { tooltip: () => {} },
+      },
+    })
+
+    await wrapper.setProps({ mobileOpen: true })
+    await flushPromises()
+
+    const sidebar = wrapper.find('aside').element
+    const [first, last] = sidebar.querySelectorAll('button:not([disabled])')
+    expect(document.activeElement).toBe(first)
+
+    last.focus()
+    sidebar.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+    expect(document.activeElement).toBe(first)
+
+    first.focus()
+    sidebar.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true }))
+    expect(document.activeElement).toBe(last)
+
+    await wrapper.setProps({ mobileOpen: false })
+    await flushPromises()
+    expect(document.activeElement).toBe(opener)
+    wrapper.unmount()
+  })
 
 describe('DashboardSidebar actions', () => {
   it('does not render a second collapse control or a product creation action', () => {
