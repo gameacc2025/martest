@@ -1,5 +1,19 @@
 # PROJECT-WIDE-AUDIT-AND-REPAIR-2026-11-19
 
+## 2026-11-29 — ADMIN-MOBILE-TABLE-OVERFLOW-01 — Responsive dashboard table containment
+
+- **Status:** DONE for the inspected Admin Dashboard mobile table.
+- **Defect:** At widths up to 640px, responsive table rows were set to `width: 100%` while also receiving 10px horizontal margins, allowing the row box to extend beyond the table container.
+- **Fix:** Mobile table rows now use `box-sizing: border-box`, `max-width: 100%` and vertical-only `margin: 10px 0`.
+- **Regression test:** Added a source-level CSS contract test for the responsive row rule. Browser smoke tests across all panels also pass; no claim of a full visual/zoom audit is made.
+- **Exact tested code SHA:** `9022767a5a5c3be44361d345f54783f46f60c64c`.
+- **CI PASS:** [46254491486](https://github.com/gameacc2025/martest/actions/runs/46254491486) — frontend/shared tests, backend tests and all frontend builds.
+- **Fresh PostgreSQL migration PASS:** [46254491484](https://github.com/gameacc2025/martest/actions/runs/46254491484).
+- **Runtime + browser PASS:** [46254491481](https://github.com/gameacc2025/martest/actions/runs/46254491481) — Compose, health checks, migrations, schema parity, seeds twice/idempotency, retail lifecycle and concurrency probes, CRM and role checks, browser smoke tests across all panels/API proxies, teardown.
+- **Remaining F4/F5 scope:** Full browser-measured 320px/zoom/reflow checks, all light/dark palette contrast, route-wide loading/error/empty states, keyboard-only dialog/dropdown/accordion/focus review remain open.
+
+---
+
 ## 2026-11-29 — DASHBOARD-STATS-CONTRACT-03 — Inquiry statistics contract validation
 
 - **Status:** DONE for this dashboard integrity slice.
@@ -30,10 +44,10 @@
 
 
 
-**Status:** 2026-11-29 — Latest dashboard and stats-contract hardening passed CI, fresh PostgreSQL migration validation and Docker/runtime/browser validation on `main`. Admin dashboard permission denial no longer self-redirects; Company dashboard validates the backend inquiry-stats contract and handles omitted zero-count groupBy statuses correctly. Workstreams A–D and B2C+B2B bounded acceptance remain verified. Overall project audit is PARTIAL: F2 date/timezone and performance SLO; route-wide F3, design/contrast F4, accessibility F5; owner-local and live-provider gates remain open.
+**Status:** 2026-11-29 — Latest dashboard hardening, inquiry-stats contract validation and Admin mobile table overflow fix passed CI, fresh PostgreSQL migration validation and Docker/runtime/browser validation on `main`. Admin dashboard permission denial no longer self-redirects; Company dashboard validates inquiry-stats payloads and preserves legitimate zero-count groupBy statuses; mobile Admin table rows no longer add horizontal margins beyond their container. Workstreams A–D and B2C+B2B bounded acceptance remain verified. Overall project audit is PARTIAL: F2 date/timezone and performance SLO; route-wide F3, design/contrast F4, accessibility F5; owner-local and live-provider gates remain open.
 **Repository:** gameacc2025/martest  
 **Integration branch:** main only; lead owns serialized writes/commits/pushes.  
-**Latest fully tested code SHA:** `a664f81d2018e85ebf3c27248531443d775010c0`
+**Latest fully tested code SHA:** `9022767a5a5c3be44361d345f54783f46f60c64c`
 
 ## 2026-11-26 — PRODUCT-ROUTE-FAQ-A11Y-01 — Nested-resource permission matrix and B2C FAQ accuracy
 
