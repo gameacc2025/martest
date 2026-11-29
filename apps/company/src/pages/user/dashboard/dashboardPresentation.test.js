@@ -107,7 +107,7 @@ describe('Company dashboard compact ecommerce metrics', () => {
   it('does not turn incomplete or invalid inquiry aggregates into zero', () => {
     const metrics = buildCompanyDashboardMetrics({
       stats: {
-        received: { byStatus: { SUBMITTED: 2 } },
+        received: { byStatus: { SUBMITTED: 2, OPEN: null } },
         responses: { total: 'unknown' },
       },
       productStatusCounts: null,
