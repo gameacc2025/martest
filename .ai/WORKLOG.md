@@ -1,3 +1,14 @@
+## 2026-11-29 — Website translucent brand CSS repair
+
+- Replaced 27 invalid `rgba(var(--ds-token), alpha)` declarations (tokens contain hex colors) with valid `color-mix(in srgb, var(--ds-token) N%, transparent)`; normalized alpha percentages.
+- Added a Website theme regression test preventing the invalid form from returning.
+- **Exact tested SHA:** `28e07ace0c23b29a0fc3362722a499f84141c042`.
+- **CI PASS:** [46254992457](https://github.com/gameacc2025/martest/actions/runs/46254992457).
+- **Fresh PostgreSQL migration PASS:** [46254992430](https://github.com/gameacc2025/martest/actions/runs/46254992430).
+- **Runtime + browser PASS:** [46254992466](https://github.com/gameacc2025/martest/actions/runs/46254992466).
+
+---
+
 ## 2026-11-29 — Admin Dashboard mobile table overflow fix
 
 - Mobile responsive table rows no longer combine `width: 100%` with horizontal margins; added border-box sizing, max-width containment and vertical-only margins.
