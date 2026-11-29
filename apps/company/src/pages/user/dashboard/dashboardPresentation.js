@@ -47,8 +47,44 @@ function isNonNegativeCount(value) {
 }
 
 function sumRequiredCounts(source, keys) {
-  if (!source || !keys.every((key) => isNonNegativeCount(source[key]))) return null
-  return keys.reduce((total, key) => total + source[key], 0)
+  // Prisma groupBy omits statuses with a true zero count; a missing key is
+  // therefore zero only after the aggregate object itself is validated.
+  if (!source || typeof source !== 'object' || Array.isArray(source)) return null
+  if (!Object.values(source).every(isNonNegativeCount)) return null
+  return keys.reduce((total, key) => total + (source[key] ?? 0), 0)
+}
+
+function isCountMap(value) {
+  return Boolean(value)
+    && typeof value === 'object'
+    && !Array.isArray(value)
+    && Object.values(value).every(isNonNegativeCount)
+}
+
+export function isValidInquiryStats(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const isCount = isNonNegativeCount
+  return Boolean(
+    value.sent
+      && isCount(value.sent.total)
+      && isCountMap(value.sent.byStatus)
+      && value.received
+      && isCount(value.received.total)
+      && isCountMap(value.received.byStatus)
+      && isCount(value.received.new)
+      && isCount(value.received.closed)
+      && value.responses
+      && isCount(value.responses.total)
+      && isCountMap(value.responses.byStatus)
+      && isCount(value.responses.awaiting)
+      && isCount(value.responses.selected)
+      && typeof value.responses.successRate === 'number'
+      && Number.isFinite(value.responses.successRate)
+      && value.responses.successRate >= 0
+      && value.responses.successRate <= 100
+      && Array.isArray(value.recentInquiries)
+      && Array.isArray(value.recentResponses),
+  )
 }
 
 export function buildCompanyDashboardMetrics({ stats, productStatusCounts }) {
