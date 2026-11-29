@@ -57,7 +57,7 @@ function handleKeydown(event) {
   const focusable = dialogRef.value?.querySelectorAll(
     'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
   )
-  const items = Array.from(focusable || []).filter((element) => element.getClientRects().length > 0)
+  const items = Array.from(focusable || []).filter((element) => !element.hasAttribute('hidden') && element.getAttribute('aria-hidden') !== 'true')
 
   if (!items.length) {
     event.preventDefault()
