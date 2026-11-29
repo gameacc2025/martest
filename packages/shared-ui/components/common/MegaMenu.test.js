@@ -61,12 +61,21 @@ describe('MegaMenu', () => {
     wrapper.unmount()
   })
 
-  it('closes on Escape for keyboard users', async () => {
-    const wrapper = mount(MegaMenu, { props: { categories: [] } })
-    await wrapper.find('.mega-trigger').trigger('click')
+  it('closes on Escape and restores focus to the menu trigger', async () => {
+    const wrapper = mount(MegaMenu, {
+      attachTo: document.body,
+      props: { categories: [{ id: 1, nameFa: 'شبکه', subcategories: [] }] },
+    })
+    const trigger = wrapper.find('.mega-trigger')
+    await trigger.trigger('click')
     expect(wrapper.find('.mega-dropdown').exists()).toBe(true)
+
+    const category = wrapper.find('.mega-cat-item')
+    category.element.focus()
     await wrapper.find('.mega-menu-wrapper').trigger('keydown.esc')
+
     expect(wrapper.find('.mega-dropdown').exists()).toBe(false)
+    expect(document.activeElement).toBe(trigger.element)
     wrapper.unmount()
   })
 

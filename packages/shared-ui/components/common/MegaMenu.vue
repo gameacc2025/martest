@@ -11,6 +11,7 @@ const router = useRouter()
 const activeCategory = ref(null)
 const isMenuOpen = ref(false)
 const menuRef = ref(null)
+const menuTriggerRef = ref(null)
 
 onMounted(() => {
   document.addEventListener('click', handleClickOutside)
@@ -34,6 +35,11 @@ function setActiveCategory(cat) {
 function closeMenu() {
   isMenuOpen.value = false
   activeCategory.value = null
+}
+
+function handleEscape() {
+  closeMenu()
+  menuTriggerRef.value?.focus()
 }
 
 function toggleMenu() {
@@ -66,9 +72,9 @@ function categoryIcon(category) {
 </script>
 
 <template>
-  <div class="mega-menu-wrapper" ref="menuRef" @keydown.esc.stop.prevent="closeMenu">
+  <div class="mega-menu-wrapper" ref="menuRef" @keydown.esc.stop.prevent="handleEscape">
     <!-- Trigger Button -->
-    <button type="button" class="mega-trigger" :aria-expanded="isMenuOpen" aria-haspopup="true" aria-controls="mega-dropdown" @click="toggleMenu">
+    <button type="button" ref="menuTriggerRef" class="mega-trigger" :aria-expanded="isMenuOpen" aria-controls="mega-dropdown" @click="toggleMenu">
       <i class="pi pi-th-large" aria-hidden="true"></i>
       <span>دسته‌بندی محصولات</span>
     </button>
