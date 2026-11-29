@@ -1251,12 +1251,12 @@ The lead must maintain this checklist and update it as work progresses.
 
 ## 2026-11-29 — A11Y-CONTRAST-TOKENS-01 — Correct low-contrast muted and placeholder text
 
-- **Status:** PASS — contrast-token and shared modal/MegaMenu keyboard-focus changes verified on exact-main SHA `cb0fb99aeb9a5187f6f828ab3e79e72c22a16ce9`.
+- **Status:** PASS — contrast-token, confirmation-modal, MegaMenu and Admin/Company mobile drawer keyboard-focus changes verified on exact-main SHA `a7d05d66796569ad37f503ef5af0c6e974698c23`.
 - **Audit finding:** The light-theme muted text token `#627D98` measured approximately 3.95:1 against the page surface `#F0F7FA`, below WCAG AA 4.5:1 for normal text. Light placeholder `#94A3B8` measured approximately 2.56:1 against white. Dark placeholder `#71869B` measured approximately 4.18:1 against `#122438`.
 - **Fix:** Updated shared light muted text to `#536B83`, light form placeholder to `#64748B`, and dark form placeholder to `#8FA6BC`. Updated the legacy secondary-text compatibility token to match the improved light muted color.
 - **Regression coverage:** Added WCAG contrast-ratio calculations and assertions for the light muted text, light placeholder and dark placeholder pairs in `apps/website/src/assets/marketplace-theme.test.js`.
 - **Commits:** Theme `88d5a09b36aa6add36f80926823ff129b1edbfdb`; test `83244a5ca7112511062532067cadf5d95717a5c0`.
-- **Validation:** CI PASS [46273799372](https://github.com/gameacc2025/martest/actions/runs/46273799372); PostgreSQL migration PASS [46273799364](https://github.com/gameacc2025/martest/actions/runs/46273799364); Runtime/Browser PASS [46273799388](https://github.com/gameacc2025/martest/actions/runs/46273799388). Token-level checks are not a full rendered-component contrast audit.
+- **Validation:** CI PASS [46274484879](https://github.com/gameacc2025/martest/actions/runs/46274484879); PostgreSQL migration PASS [46274484885](https://github.com/gameacc2025/martest/actions/runs/46274484885); Runtime/Browser PASS [46274484939](https://github.com/gameacc2025/martest/actions/runs/46274484939). Token-level checks are not a full rendered-component contrast audit.
 
 
 ## 2026-11-29 — F4/F5 shared modal accessibility slice — VERIFIED
@@ -1278,3 +1278,14 @@ The lead must maintain this checklist and update it as work progresses.
 - Fresh PostgreSQL migration PASS: 19 migrations and 101 Prisma models/table parity ([46273799364](https://github.com/gameacc2025/martest/actions/runs/46273799364)).
 - Runtime/browser PASS: 12/12 Playwright including B2C purchase + sandbox payment alongside B2B Company RFQ, with seed idempotency, retail lifecycle, concurrency, CRM and teardown ([46273799388](https://github.com/gameacc2025/martest/actions/runs/46273799388)).
 - Still open: other dropdowns/accordions, full rendered contrast, zoom/reflow and route-wide keyboard acceptance.
+
+
+## 2026-11-29 — F4/F5 Admin + Company mobile drawer focus — VERIFIED
+
+- Shared DashboardSidebar now captures/restores opener focus and contains Tab/Shift+Tab while its mobile dialog drawer is open. The same component serves Admin and Company.
+- Closed nested submenus are excluded from the focusable sequence.
+- Regression test passes on exact-main code SHA `a7d05d66796569ad37f503ef5af0c6e974698c23`.
+- CI PASS: 500 frontend/shared tests across 82 files, 1,946 backend tests and all three app builds ([46274484879](https://github.com/gameacc2025/martest/actions/runs/46274484879)).
+- Fresh PostgreSQL migration PASS: 19 migrations and 101 Prisma models/table parity ([46274484885](https://github.com/gameacc2025/martest/actions/runs/46274484885)).
+- Runtime/browser PASS: 12/12 Playwright including B2C purchase + sandbox payment alongside B2B Company RFQ, seed idempotency, retail lifecycle, concurrency, CRM, role grants and teardown ([46274484939](https://github.com/gameacc2025/martest/actions/runs/46274484939)).
+- Still open: full rendered contrast audit, other dropdowns/accordions, route-wide keyboard coverage, zoom/reflow and owner-local environment checks.

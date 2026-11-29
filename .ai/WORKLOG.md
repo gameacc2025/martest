@@ -923,3 +923,16 @@ Still open / blocked:
 - **Fresh PostgreSQL migration PASS:** [46273799364](https://github.com/gameacc2025/martest/actions/runs/46273799364) — 19 migrations and 101 Prisma model/table parity.
 - **Runtime + Browser PASS:** [46273799388](https://github.com/gameacc2025/martest/actions/runs/46273799388) — seed-twice/idempotency, 90 demo retail balances preserved, B2C catalog/checkout/order/payment/reservation, concurrency, CRM, AD-1/AD-3 and 12/12 Playwright including authenticated B2C purchase + sandbox payment alongside B2B Company RFQ; teardown successful.
 - **Scope boundary:** This closes only the MegaMenu Escape focus-return defect. Other dropdowns, dialogs and accordions still require route-wide keyboard verification.
+
+
+## 2026-11-29 — A11Y-MOBILE-DRAWER-01 — Admin and Company mobile navigation focus
+
+- **Status:** COMPLETE for the shared DashboardSidebar mobile drawer lifecycle in both Admin and Company.
+- **Finding:** The mobile sidebar was correctly marked as a modal dialog and the parent layouts handled Escape/body-scroll locking, but the shared drawer did not move focus inside, contain Tab navigation or restore focus to the opener when closed.
+- **Fix:** Shared DashboardSidebar now captures the previously focused trigger, focuses the first available navigation control on open, wraps Tab/Shift+Tab within the drawer, and restores focus on close/unmount. Closed nested submenus are excluded from the focusable sequence. Both Admin and Company inherit the fix without duplicated layout logic.
+- **Regression coverage:** Extended `packages/shared-ui/components/dashboard/DashboardSidebar.test.js` to verify initial focus, forward/reverse Tab wrapping and focus restoration. The existing modal-role semantics test remains.
+- **Exact tested code SHA:** `a7d05d66796569ad37f503ef5af0c6e974698c23` on existing `main`.
+- **CI PASS:** [46274484879](https://github.com/gameacc2025/martest/actions/runs/46274484879) — 500 frontend/shared tests across 82 files, 1,946 backend tests and Website/Company/Admin builds; DashboardSidebar 4/4, MegaMenu 4/4, TemConfirmModal 3/3.
+- **Fresh PostgreSQL migration PASS:** [46274484885](https://github.com/gameacc2025/martest/actions/runs/46274484885) — all 19 migrations applied; 101 Prisma model/table parity.
+- **Runtime + Browser PASS:** [46274484939](https://github.com/gameacc2025/martest/actions/runs/46274484939) — service health, seed-twice/idempotency, B2C retail/payment/reservation, concurrency, CRM, role grants, 12/12 Playwright including B2C purchase + sandbox payment alongside B2B Company RFQ, and teardown.
+- **Scope boundary:** Mobile drawer focus management is verified at the shared component level. Full route-level keyboard/zoom/reflow and rendered contrast checks remain open.

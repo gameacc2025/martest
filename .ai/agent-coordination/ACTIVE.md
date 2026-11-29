@@ -5,7 +5,7 @@
 **PROJECT-WIDE-AUDIT-AND-REPAIR-2026-11-19**  
 **Lead:** main coordinator  
 **Allowed branch:** existing `main` only  
-**Latest code SHA:** `cb0fb99aeb9a5187f6f828ab3e79e72c22a16ce9` (contrast tokens + confirmation-modal and MegaMenu keyboard focus restoration; exact-main gates PASS)  
+**Latest code SHA:** `a7d05d66796569ad37f503ef5af0c6e974698c23` (contrast tokens + confirmation modal, MegaMenu and mobile dashboard drawer keyboard focus; exact-main gates PASS)  
 
 B2C retail must operate alongside B2B. The approved retail scope and owner decisions are recorded in `.ai/decisions.md` and Workstream H of `.ai/current-task.md`.
 
@@ -13,16 +13,17 @@ B2C retail must operate alongside B2B. The approved retail scope and owner decis
 
 | Gate | Result | Evidence |
 |---|---|---|
-| CI | **PASS** | [Run 46273799372](https://github.com/gameacc2025/martest/actions/runs/46273165423) — 499 frontend/shared tests across 82 files, 1,946 backend tests, Website/Company/Admin production builds |
-| Fresh PostgreSQL migrations | **PASS** | [Run 46273799364](https://github.com/gameacc2025/martest/actions/runs/46273164905) — 19 migrations applied; 101 Prisma models/table parity PASS |
-| Docker Runtime + Browser | **PASS** | [Run 46273799388](https://github.com/gameacc2025/martest/actions/runs/46273164904) — migrations, seeds twice/idempotency, B2C retail/order/payment/reservation, concurrency, CRM, role grants, 12/12 Playwright including B2C purchase + sandbox payment alongside B2B Company RFQ, teardown |
+| CI | **PASS** | [Run 46274484879](https://github.com/gameacc2025/martest/actions/runs/46273165423) — 499 frontend/shared tests across 82 files, 1,946 backend tests, Website/Company/Admin production builds |
+| Fresh PostgreSQL migrations | **PASS** | [Run 46274484885](https://github.com/gameacc2025/martest/actions/runs/46273164905) — 19 migrations applied; 101 Prisma models/table parity PASS |
+| Docker Runtime + Browser | **PASS** | [Run 46274484939](https://github.com/gameacc2025/martest/actions/runs/46273164904) — migrations, seeds twice/idempotency, B2C retail/order/payment/reservation, concurrency, CRM, role grants, 12/12 Playwright including B2C purchase + sandbox payment alongside B2B Company RFQ, teardown |
 
 
 ## Latest contrast audit note
 
 - Fixed low-contrast light muted text and light/dark input placeholder tokens; the palette regression test now asserts the current tokens rather than stale pre-fix hex values.
 - Added keyboard accessibility to shared `TemConfirmModal`: initial focus, focus trap, focus restoration, Escape handling and non-dismissible pending state; added three component regression tests.
-- MegaMenu now restores focus to its trigger after Escape; its existing test was extended to verify the focus return. Removed the misleading `aria-haspopup="true"` menu declaration while retaining the disclosure's `aria-expanded`/`aria-controls` relationship.
+- MegaMenu now restores focus to its trigger after Escape; its existing test verifies focus return. Removed the misleading `aria-haspopup="true"` menu declaration while retaining the disclosure's `aria-expanded`/`aria-controls` relationship.
+- Shared mobile DashboardSidebar (Admin + Company) now moves focus into the drawer, traps Tab/Shift+Tab, and restores focus to the opener when closed; the shared component test covers this lifecycle.
 - Latest code SHA `41f1765`; exact-main CI, fresh PostgreSQL migration and Runtime/Browser all **PASS** (runs above).
 
 ## Completed in the latest hardening pass
