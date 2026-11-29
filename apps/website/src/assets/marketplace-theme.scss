@@ -11,7 +11,7 @@
 .public-shell .public-utility-bar {
   background: linear-gradient(90deg, var(--ds-color-brand-deep), var(--ds-color-brand-dark) 50%, var(--ds-color-brand-deep)) !important;
   color: var(--ds-color-on-brand-muted);
-  border-bottom: 1px solid rgba(var(--ds-brand-primary), .16);
+  border-bottom: 1px solid color-mix(in srgb, var(--ds-brand-primary) 16%, transparent);
 }
 .public-shell .public-utility-message b { color: var(--ds-brand-primary); }
 .public-shell .public-header {
@@ -24,7 +24,7 @@
 }
 :root.app-dark .public-shell .public-header {
   background: rgba(13,27,42,.92) !important;
-  border-bottom-color: rgba(var(--ds-brand-primary), .16) !important;
+  border-bottom-color: color-mix(in srgb, var(--ds-brand-primary) 16%, transparent) !important;
   box-shadow: 0 10px 32px rgba(0,0,0,.26);
 }
 .public-shell .public-header-row { min-height: 68px; }
@@ -37,7 +37,7 @@
   border: 1px solid var(--ds-border);
   border-radius: 10px;
   background: var(--ds-hero-gradient) !important;
-  box-shadow: 0 6px 20px rgba(var(--ds-brand-primary), .12);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--ds-brand-primary) 12%, transparent);
 }
 .public-shell .public-logo-symbol::before {
   content: "";
@@ -68,7 +68,7 @@
 :root.app-dark .public-shell .public-nav-link:hover,
 :root.app-dark .public-shell .public-nav-link-active { color: var(--ds-brand-primary); }
 .public-shell .public-icon-link { color: var(--ds-text-primary); border-radius: 9px; transition: background-color .2s, color .2s, transform .2s; }
-.public-shell .public-icon-link:hover { background: rgba(var(--ds-brand-primary), .12); color: var(--ds-color-primary); transform: translateY(-1px); }
+.public-shell .public-icon-link:hover { background: color-mix(in srgb, var(--ds-brand-primary) 12%, transparent); color: var(--ds-color-primary); transform: translateY(-1px); }
 :root.app-dark .public-shell .public-icon-link:hover { color: var(--ds-brand-primary); }
 .public-shell .public-theme-toggle { border: 1px solid var(--ds-border); background: var(--ds-card-bg); }
 .public-shell .public-notification-badge { background: var(--ds-primary-button); color: var(--ds-primary-button-text); box-shadow: 0 0 0 2px var(--ds-header-bg); }
@@ -92,16 +92,16 @@
   background: linear-gradient(100deg, var(--ds-brand-primary), var(--ds-primary-button)) !important;
   border-color: transparent !important;
   color: var(--ds-color-primary-contrast) !important;
-  box-shadow: 0 7px 20px rgba(var(--ds-brand-primary), .18);
+  box-shadow: 0 7px 20px color-mix(in srgb, var(--ds-brand-primary) 18%, transparent);
 }
 .public-shell .public-login-link:hover,
-.public-shell .tm-btn--accent:hover { background: linear-gradient(100deg, var(--ds-brand-primary-hover), var(--ds-primary-button)) !important; box-shadow: 0 10px 26px rgba(var(--ds-brand-primary), .25); }
+.public-shell .tm-btn--accent:hover { background: linear-gradient(100deg, var(--ds-brand-primary-hover), var(--ds-primary-button)) !important; box-shadow: 0 10px 26px color-mix(in srgb, var(--ds-brand-primary) 25%, transparent); }
 .public-shell .public-mobile-nav { background: var(--ds-card-bg); border-color: var(--ds-border); }
 .public-shell .public-mobile-nav-link:hover { background: var(--ds-card-hover); color: var(--ds-color-primary-text); }
 .public-shell .public-main { background: var(--ds-page-bg); color: var(--ds-text-primary); }
 .public-shell .public-footer {
   background: linear-gradient(135deg, var(--ds-color-brand-deep), var(--ds-color-brand-deep) 55%, var(--ds-color-brand-dark)) !important;
-  border-top: 1px solid rgba(var(--ds-brand-primary), .14);
+  border-top: 1px solid color-mix(in srgb, var(--ds-brand-primary) 14.000000000000002%, transparent);
 }
 .public-shell .public-footer-brand { color: var(--ds-color-on-brand); }
 .public-shell .public-footer-about-text,
@@ -116,10 +116,10 @@
   overflow: hidden;
   padding-block: 64px 88px;
   background:
-    radial-gradient(ellipse at 16% 18%, rgba(var(--ds-brand-primary), .20), transparent 34%),
-    radial-gradient(ellipse at 82% 12%, rgba(var(--ds-brand-accent), .20), transparent 30%),
+    radial-gradient(ellipse at 16% 18%, color-mix(in srgb, var(--ds-brand-primary) 20%, transparent), transparent 34%),
+    radial-gradient(ellipse at 82% 12%, color-mix(in srgb, var(--ds-brand-accent) 20%, transparent), transparent 30%),
     var(--ds-hero-gradient) !important;
-  border-bottom: 1px solid rgba(var(--ds-brand-primary), .18);
+  border-bottom: 1px solid color-mix(in srgb, var(--ds-brand-primary) 18%, transparent);
   color: var(--ds-color-on-brand);
 }
 .public-shell .reference-home .hero-bg-network {
@@ -170,8 +170,8 @@
   overflow: hidden;
   border: 1px solid rgba(255,255,255,.18);
   border-radius: 18px;
-  background: rgba(var(--ds-color-brand-dark), .76);
-  box-shadow: 0 24px 64px rgba(0,0,0,.24), 0 0 34px rgba(var(--ds-brand-primary), .12);
+  background: color-mix(in srgb, var(--ds-color-brand-dark) 76%, transparent);
+  box-shadow: 0 24px 64px rgba(0,0,0,.24), 0 0 34px color-mix(in srgb, var(--ds-brand-primary) 12%, transparent);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
@@ -181,23 +181,23 @@
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background: linear-gradient(135deg, rgba(var(--ds-brand-primary), .18), transparent 46%, rgba(var(--ds-brand-accent), .14));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--ds-brand-primary) 18%, transparent), transparent 46%, color-mix(in srgb, var(--ds-brand-accent) 14.000000000000002%, transparent));
 }
 .public-shell .reference-home .hero .feat > * { position: relative; z-index: 1; }
 .public-shell .reference-home .hero .feat .img {
-  background: radial-gradient(circle at 22% 20%, rgba(var(--ds-brand-primary), .16), transparent 54%), var(--ds-hero-gradient);
+  background: radial-gradient(circle at 22% 20%, color-mix(in srgb, var(--ds-brand-primary) 16%, transparent), transparent 54%), var(--ds-hero-gradient);
 }
 .public-shell .reference-home .hero .b1 {
   background: var(--ds-brand-primary) !important;
   color: var(--ds-color-primary-contrast) !important;
-  box-shadow: 0 8px 22px rgba(var(--ds-brand-primary), .20);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--ds-brand-primary) 20%, transparent);
 }
 .public-shell .reference-home .hero .b1:hover { background: var(--ds-brand-primary-hover) !important; }
 .public-shell .reference-home .hero .b2 { color: var(--ds-color-on-brand) !important; border-color: rgba(255,255,255,.48) !important; }
 .public-shell .reference-home .hero .tabs { background: rgba(255,255,255,.10); }
 .public-shell .reference-home .hero .tabs button { color: var(--ds-color-on-brand-muted); }
 .public-shell .reference-home .hero .tabs button.on { background: var(--ds-color-on-brand); color: var(--ds-color-brand-deep); }
-.public-shell .reference-home .hero .search { background: var(--ds-color-on-brand); border: 1px solid rgba(var(--ds-brand-primary), .24); }
+.public-shell .reference-home .hero .search { background: var(--ds-color-on-brand); border: 1px solid color-mix(in srgb, var(--ds-brand-primary) 24%, transparent); }
 .public-shell .reference-home .hero .search input { color: var(--ds-color-text); }
 .public-shell .reference-home .hero .chips { color: var(--ds-color-on-brand-muted); }
 .public-shell .reference-home .hero .chips button { background: rgba(255,255,255,.12); color: var(--ds-color-on-brand); }
@@ -220,7 +220,7 @@
 .public-shell .reference-products .ph h1::after,
 .public-shell .reference-categories .ph h1::after {
   background: linear-gradient(90deg, var(--ds-brand-primary), var(--ds-brand-accent));
-  box-shadow: 0 0 14px rgba(var(--ds-brand-primary), .26);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--ds-brand-primary) 26%, transparent);
 }
 .public-shell .reference-home .p,
 .public-shell .reference-home .cat,
@@ -254,18 +254,18 @@
 .public-shell .reference-products .fl:hover,
 .public-shell .reference-categories .cb:hover {
   transform: translateY(-4px);
-  border-color: rgba(var(--ds-brand-primary), .58);
-  box-shadow: 0 14px 32px rgba(10,22,37,.12), 0 0 24px rgba(var(--ds-brand-primary), .12);
+  border-color: color-mix(in srgb, var(--ds-brand-primary) 57.99999999999999%, transparent);
+  box-shadow: 0 14px 32px rgba(10,22,37,.12), 0 0 24px color-mix(in srgb, var(--ds-brand-primary) 12%, transparent);
 }
 .public-shell .reference-home .cat i,
 .public-shell .reference-categories .cb .t i,
 .public-shell .reference-home .bi i {
-  background: rgba(var(--ds-brand-primary), .12);
+  background: color-mix(in srgb, var(--ds-brand-primary) 12%, transparent);
   color: var(--ds-color-primary);
 }
 :root.app-dark .public-shell .reference-home .cat i,
 :root.app-dark .public-shell .reference-categories .cb .t i,
-:root.app-dark .public-shell .reference-home .bi i { background: rgba(var(--ds-brand-primary), .14); color: var(--ds-brand-primary); }
+:root.app-dark .public-shell .reference-home .bi i { background: color-mix(in srgb, var(--ds-brand-primary) 14.000000000000002%, transparent); color: var(--ds-brand-primary); }
 
 .public-shell .reference-home .b1,
 .public-shell .reference-products .b1,
@@ -276,7 +276,7 @@
   background: linear-gradient(100deg, var(--ds-brand-primary), var(--ds-primary-button));
   color: var(--ds-color-primary-contrast);
   border-color: transparent;
-  box-shadow: 0 8px 22px rgba(var(--ds-brand-primary), .20);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--ds-brand-primary) 20%, transparent);
 }
 .public-shell .reference-home .b1:hover,
 .public-shell .reference-products .b1:hover,
@@ -285,18 +285,18 @@
 .public-shell .reference-products .fab:hover,
 .public-shell .reference-categories .fab:hover {
   background: linear-gradient(100deg, var(--ds-brand-primary-hover), var(--ds-primary-button));
-  box-shadow: 0 12px 28px rgba(var(--ds-brand-primary), .28);
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--ds-brand-primary) 28.000000000000004%, transparent);
 }
 .public-shell .reference-home .b2,
 .public-shell .reference-products .b2,
-.public-shell .reference-categories .b2 { border-color: rgba(var(--ds-color-primary), .52); color: var(--ds-color-primary-text); }
+.public-shell .reference-categories .b2 { border-color: color-mix(in srgb, var(--ds-color-primary) 52%, transparent); color: var(--ds-color-primary-text); }
 :root.app-dark .public-shell .reference-home .b2,
 :root.app-dark .public-shell .reference-products .b2,
-:root.app-dark .public-shell .reference-categories .b2 { border-color: rgba(var(--ds-brand-primary), .42); color: var(--ds-brand-primary-hover); }
+:root.app-dark .public-shell .reference-categories .b2 { border-color: color-mix(in srgb, var(--ds-brand-primary) 42%, transparent); color: var(--ds-brand-primary-hover); }
 
 .public-shell .reference-home .p .im,
 .public-shell .reference-products .p .im {
-  background: radial-gradient(circle at 22% 20%, rgba(var(--ds-brand-primary), .14), transparent 54%), var(--ds-hero-gradient);
+  background: radial-gradient(circle at 22% 20%, color-mix(in srgb, var(--ds-brand-primary) 14.000000000000002%, transparent), transparent 54%), var(--ds-hero-gradient);
 }
 .public-shell .reference-home .rfq { background: linear-gradient(115deg,rgba(34,211,238,.08),transparent 55%),var(--ds-card-bg); }
 .public-shell .reference-home .brands span {
