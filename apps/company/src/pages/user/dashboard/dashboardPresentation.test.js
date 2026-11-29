@@ -80,6 +80,39 @@ describe('Company dashboard compact ecommerce metrics', () => {
     expect(metrics.every(item => !Object.hasOwn(item, 'sample'))).toBe(true)
   })
 
+  it('does not turn incomplete or invalid inquiry aggregates into zero', () => {
+    const metrics = buildCompanyDashboardMetrics({
+      stats: {
+        received: { byStatus: { SUBMITTED: 2 } },
+        responses: { total: 'unknown' },
+      },
+      productStatusCounts: null,
+    })
+    expect(metrics.find(item => item.key === 'active-inquiries')).toMatchObject({
+      value: null,
+      hint: 'داده در دسترس نیست',
+    })
+    expect(metrics.find(item => item.key === 'answered-inquiries')).toMatchObject({
+      value: null,
+      hint: 'داده در دسترس نیست',
+    })
+    expect(metrics.find(item => item.key === 'participated-inquiries')).toMatchObject({
+      value: null,
+      hint: 'داده در دسترس نیست',
+    })
+  })
+
+  it('rejects negative and fractional inquiry counters', () => {
+    const metrics = buildCompanyDashboardMetrics({
+      stats: {
+        received: { byStatus: { SUBMITTED: -1, OPEN: 2, CLOSED: 1.5, COMPLETED: 0 } },
+        responses: { total: 2.5 },
+      },
+      productStatusCounts: null,
+    })
+    expect(metrics.slice(0, 3).every(item => item.value === null)).toBe(true)
+  })
+
   it('shows unavailable values instead of fabricated numbers and omits disabled retail routes', () => {
     const metrics = buildCompanyDashboardMetrics({ stats: null, productStatusCounts: null })
     expect(metrics).toHaveLength(5)
