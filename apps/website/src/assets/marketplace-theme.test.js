@@ -58,6 +58,13 @@ describe('Website visual system — latest owner-supplied prototype', () => {
     expect(theme).toContain('.reference-categories')
   })
 
+  it('uses valid CSS color-mix declarations for translucent brand tokens', () => {
+    expect(theme).not.toMatch(/rgba\\(\\s*var\\(--ds-/)
+    expect(theme).toContain('color-mix(in srgb, var(--ds-brand-primary) 16%, transparent)')
+    expect(theme).toContain('color-mix(in srgb, var(--ds-color-brand-dark) 76%, transparent)')
+    expect(theme).toContain('color-mix(in srgb, var(--ds-color-primary) 52%, transparent)')
+  })
+
   it('removes legacy teal and fixed white surfaces from public operational pages', () => {
     expect(inquiries).not.toContain('#01bec2')
     expect(inquiries).not.toContain('#01BEC2')
