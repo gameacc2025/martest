@@ -1,3 +1,15 @@
+## 2026-11-29 — Dashboard permission and data-integrity hardening
+
+- Admin dashboard now renders an explicit denied state for users without `dashboard.read`; removed the self-redirect and prevents dashboard fetches for denied users.
+- Company inquiry KPI aggregates now reject incomplete, negative, fractional and nonnumeric counts rather than converting missing data into zero. Added regression tests for both changes.
+- **Exact tested SHA:** `3b372d0b9f2e60f87e07e7617e5249ee2983216a`.
+- **CI PASS:** [46244432057](https://github.com/gameacc2025/martest/actions/runs/46244432057) — tests and frontend builds.
+- **Fresh PostgreSQL migration PASS:** [46244432058](https://github.com/gameacc2025/martest/actions/runs/46244432058).
+- **Runtime + browser PASS:** [46244432041](https://github.com/gameacc2025/martest/actions/runs/46244432041) — Compose, migrations, seed idempotency, retail/order/payment/reservation, concurrency, notification, CRM and browser smoke checks.
+- All code changes committed directly to existing `main`; no branches or worktrees. Owner-local and live-provider checks remain NOT VERIFIED. Broader F2/F3–F5 audits remain open.
+
+---
+
 ## 2026-11-26 — Product nested-resource permission matrix and FAQ B2C/accessibility correction
 
 - Added route-level negative permission coverage for all nine nested Product Price Tier/Image/Document mutations; added positive COMPANY and STAFF primary-image route tests.
