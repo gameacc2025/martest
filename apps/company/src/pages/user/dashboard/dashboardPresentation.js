@@ -42,11 +42,24 @@ export function buildProductLegendItems(segments) {
     }))
 }
 
+function isNonNegativeCount(value) {
+  return Number.isInteger(value) && value >= 0
+}
+
+function sumRequiredCounts(source, keys) {
+  if (!source || !keys.every((key) => isNonNegativeCount(source[key]))) return null
+  return keys.reduce((total, key) => total + source[key], 0)
+}
+
 export function buildCompanyDashboardMetrics({ stats, productStatusCounts }) {
-  const by = stats?.received?.byStatus || {}
-  const responseTotal = stats?.responses?.total ?? stats?.responses?.count ?? null
-  const active = Number(by.SUBMITTED || 0) + Number(by.OPEN || 0)
-  const answered = Number(by.CLOSED || 0) + Number(by.COMPLETED || 0)
+  const by = stats?.received?.byStatus
+  const active = sumRequiredCounts(by, ['SUBMITTED', 'OPEN'])
+  const answered = sumRequiredCounts(by, ['CLOSED', 'COMPLETED'])
+  const responseTotal = isNonNegativeCount(stats?.responses?.total)
+    ? stats.responses.total
+    : isNonNegativeCount(stats?.responses?.count)
+      ? stats.responses.count
+      : null
   const approvedProducts = productStatusCounts && Number.isFinite(productStatusCounts.APPROVED) && Number.isFinite(productStatusCounts.PUBLISHED) ? productStatusCounts.APPROVED + productStatusCounts.PUBLISHED : null
   const unapprovedProducts = productStatusCounts && ['PENDING_REVIEW', 'DRAFT', 'REJECTED'].every(status => Number.isFinite(productStatusCounts[status])) ? productStatusCounts.PENDING_REVIEW + productStatusCounts.DRAFT + productStatusCounts.REJECTED : null
   const make = (key, label, value, icon, tone, to, hint = '') => ({
@@ -59,8 +72,8 @@ export function buildCompanyDashboardMetrics({ stats, productStatusCounts }) {
     hint: value == null ? 'داده در دسترس نیست' : hint,
   })
   return [
-    make('active-inquiries', 'استعلام‌های فعال', stats?.received?.byStatus ? active : null, 'pi pi-inbox', 'violet', { name: 'company-inquiries', query: { scope: 'received' } }, 'شامل وضعیت‌های جدید و در حال بررسی'),
-    make('answered-inquiries', 'استعلام‌های پاسخ‌داده‌شده', stats?.received?.byStatus ? answered : null, 'pi pi-reply', 'green', { name: 'company-inquiries', query: { scope: 'received' } }, 'بر اساس استعلام‌های دریافتی'),
+    make('active-inquiries', 'استعلام‌های فعال', active, 'pi pi-inbox', 'violet', { name: 'company-inquiries', query: { scope: 'received' } }, 'شامل وضعیت‌های جدید و در حال بررسی'),
+    make('answered-inquiries', 'استعلام‌های پاسخ‌داده‌شده', answered, 'pi pi-reply', 'green', { name: 'company-inquiries', query: { scope: 'received' } }, 'بر اساس استعلام‌های دریافتی'),
     make('participated-inquiries', 'استعلام‌های مشارکت‌شده', responseTotal, 'pi pi-send', 'cyan', { name: 'company-inquiries' }, 'بر اساس پاسخ‌های ثبت‌شده'),
     make('approved-products', 'محصولات تأییدشده', approvedProducts, 'pi pi-check-circle', 'green', { name: 'manage-products', query: { status: 'APPROVED' } }, 'بر اساس کاتالوگ شرکت'),
     make('pending-products', 'محصولات تأییدنشده', unapprovedProducts, 'pi pi-clock', 'amber', { name: 'manage-products', query: { status: 'PENDING_REVIEW' } }, 'بر اساس کاتالوگ شرکت'),
