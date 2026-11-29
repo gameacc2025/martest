@@ -5,7 +5,7 @@
 **PROJECT-WIDE-AUDIT-AND-REPAIR-2026-11-19**  
 **Lead:** main coordinator  
 **Allowed branch:** existing `main` only  
-**Latest code SHA:** `83244a5ca7112511062532067cadf5d95717a5c0` (contrast-token slice; automated status not yet observed)  
+**Latest code SHA:** `41f17657339bb01023c141f4fb4d2a6633315a01` (contrast tokens + shared confirmation-modal keyboard accessibility; exact-main gates PASS)  
 
 B2C retail must operate alongside B2B. The approved retail scope and owner decisions are recorded in `.ai/decisions.md` and Workstream H of `.ai/current-task.md`.
 
@@ -13,22 +13,23 @@ B2C retail must operate alongside B2B. The approved retail scope and owner decis
 
 | Gate | Result | Evidence |
 |---|---|---|
-| CI | **PASS** | [Run 46255356479](https://github.com/gameacc2025/martest/actions/runs/46255356479) — frontend/shared tests, backend tests and Website/Company/Admin builds |
-| Fresh PostgreSQL migrations | **PASS** | [Run 46255356513](https://github.com/gameacc2025/martest/actions/runs/46255356513) — fresh DB migration and Prisma model/table parity |
-| Docker Runtime + Browser | **PASS** | [Run 46255356518](https://github.com/gameacc2025/martest/actions/runs/46255356518) — all panels/API proxies, migrations, seeds twice/idempotency, B2C retail/order/payment/reservation, concurrency, CRM, role grants, browser smoke and teardown |
+| CI | **PASS** | [Run 46273165423](https://github.com/gameacc2025/martest/actions/runs/46273165423) — 499 frontend/shared tests across 82 files, 1,946 backend tests, Website/Company/Admin production builds |
+| Fresh PostgreSQL migrations | **PASS** | [Run 46273164905](https://github.com/gameacc2025/martest/actions/runs/46273164905) — 19 migrations applied; 101 Prisma models/table parity PASS |
+| Docker Runtime + Browser | **PASS** | [Run 46273164904](https://github.com/gameacc2025/martest/actions/runs/46273164904) — migrations, seeds twice/idempotency, B2C retail/order/payment/reservation, concurrency, CRM, role grants, 12/12 Playwright including B2C purchase + sandbox payment alongside B2B Company RFQ, teardown |
 
 
 ## Latest contrast audit note
 
-- Fixed low-contrast light muted text and light/dark input placeholder tokens; regression assertions were added for WCAG AA 4.5:1 text contrast.
-- Code commits: `88d5a09` and `83244a5`.
-- Validation is **NOT YET VERIFIED**: no CI/status runs were returned for the latest test commit when checked. The previous CI/migration/runtime PASS evidence applies to earlier SHAs only.
+- Fixed low-contrast light muted text and light/dark input placeholder tokens; the palette regression test now asserts the current tokens rather than stale pre-fix hex values.
+- Added keyboard accessibility to shared `TemConfirmModal`: initial focus, focus trap, focus restoration, Escape handling and non-dismissible pending state; added three component regression tests.
+- Latest code SHA `41f1765`; exact-main CI, fresh PostgreSQL migration and Runtime/Browser all **PASS** (runs above).
 
 ## Completed in the latest hardening pass
 
 - Admin dashboard: missing `dashboard.read` now produces an explicit denied state; no self-redirect or dashboard data fetch.
 - Company dashboard: validates the backend InquiryStats response contract; malformed payloads produce retryable errors; legitimate omitted zero-count Prisma groupBy statuses remain zero.
 - Admin responsive table: mobile rows no longer exceed the container due to 100%-width plus horizontal margins.
+- Shared confirmation modal: keyboard focus is contained/restored; Escape closes only when idle; pending confirmation cannot be dismissed accidentally.
 - Website theme: replaced 27 invalid `rgba(var(--ds-hex-token), alpha)` declarations with valid `color-mix()` values and added regression coverage.
 - Earlier accepted slices include retryable dashboard states, report integrity, FAQ keyboard disclosure, chart summaries/reduced-motion, product nested-resource authorization, CMS/CRM/Support and B2C+B2B runtime acceptance.
 

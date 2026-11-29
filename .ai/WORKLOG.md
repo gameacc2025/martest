@@ -896,3 +896,17 @@ Still open / blocked:
 - **Runtime + E2E PASS:** [45814626974](https://github.com/gameacc2025/martest/actions/runs/45814626974) — retail catalog/checkout and PostgreSQL order/payment/reservation lifecycle PASS; 11/11 Playwright including B2C+B2B RFQ and Support tenant privacy; seeds/idempotency, concurrency and teardown PASS.
 - **Governance:** Direct commits to existing `main`; no branches, worktrees or destructive Git operations.
 - **Next:** Move to the next independently actionable dashboard/accessibility slice. Policy-dependent B2C returns/refunds and live provider callbacks remain blocked on explicit owner/provider approval.
+
+
+## 2026-11-29 — A11Y-MODAL-KEYBOARD-01 — Shared confirmation modal keyboard behavior
+
+- **Status:** COMPLETE for the shared `TemConfirmModal` keyboard/focus lifecycle; route-wide dialog coverage remains open.
+- **Finding:** The shared modal exposed `role="dialog"` and `aria-modal` but did not move focus into the dialog, contain Tab navigation, restore focus to the invoking control, or close on Escape. The loading state also needed to prevent accidental dismissal.
+- **Fix:** Initial open focuses the Cancel action; Tab/Shift+Tab wrap within the dialog; closing restores focus to the previously focused element; Escape and backdrop dismissal work only when no operation is pending; loading is announced with `aria-busy` and dismiss controls are disabled.
+- **Regression coverage:** Added `packages/shared-ui/components/tem/TemConfirmModal.test.js` (3 tests) for initial focus, focus wrapping, focus restoration, Escape behavior and pending-state dismissal protection.
+- **Palette test cleanup:** The previous contrast-token update had left stale expected hex values (`#94A3B8` / `#71869B`) in the Website theme test. Replaced those stale expectations with the current dark placeholder token; no runtime theme token was reverted.
+- **Exact tested code SHA:** `41f17657339bb01023c141f4fb4d2a6633315a01` on existing `main`.
+- **CI PASS:** [46273165423](https://github.com/gameacc2025/martest/actions/runs/46273165423) — 499 frontend/shared tests across 82 files, 1,946 backend tests, and Website/Company/Admin production builds. The new modal test file passed all 3 tests.
+- **Fresh PostgreSQL migration PASS:** [46273164905](https://github.com/gameacc2025/martest/actions/runs/46273164905) — all 19 migrations applied; 101 Prisma models/table parity passed.
+- **Runtime + Browser PASS:** [46273164904](https://github.com/gameacc2025/martest/actions/runs/46273164904) — service health, migrations, seeds twice/idempotency, B2C catalog/checkout/order/payment/reservation lifecycle, concurrency, CRM transaction checks, AD-1/AD-3 grants, 12/12 Playwright including authenticated B2C purchase + sandbox payment alongside B2B Company RFQ, and teardown.
+- **Scope boundary:** This does not complete the full F4/F5 audit. Dropdowns/accordions across every route, zoom/reflow, rendered contrast and owner-local Windows/Docker remain open.

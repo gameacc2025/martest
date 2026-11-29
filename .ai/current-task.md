@@ -1251,9 +1251,20 @@ The lead must maintain this checklist and update it as work progresses.
 
 ## 2026-11-29 — A11Y-CONTRAST-TOKENS-01 — Correct low-contrast muted and placeholder text
 
-- **Status:** Code and regression assertions committed; automated execution evidence is not yet available for these commits.
+- **Status:** PASS — code and regression assertions verified on exact-main SHA `41f17657339bb01023c141f4fb4d2a6633315a01`.
 - **Audit finding:** The light-theme muted text token `#627D98` measured approximately 3.95:1 against the page surface `#F0F7FA`, below WCAG AA 4.5:1 for normal text. Light placeholder `#94A3B8` measured approximately 2.56:1 against white. Dark placeholder `#71869B` measured approximately 4.18:1 against `#122438`.
 - **Fix:** Updated shared light muted text to `#536B83`, light form placeholder to `#64748B`, and dark form placeholder to `#8FA6BC`. Updated the legacy secondary-text compatibility token to match the improved light muted color.
 - **Regression coverage:** Added WCAG contrast-ratio calculations and assertions for the light muted text, light placeholder and dark placeholder pairs in `apps/website/src/assets/marketplace-theme.test.js`.
 - **Commits:** Theme `88d5a09b36aa6add36f80926823ff129b1edbfdb`; test `83244a5ca7112511062532067cadf5d95717a5c0`.
-- **Validation boundary:** The GitHub connector returned no combined status checks and no workflow runs for the test commit at audit time. Do not mark this slice test-passed until CI is observed or run in the owner environment. This token-level check is not a full rendered-component contrast audit.
+- **Validation:** CI PASS [46273165423](https://github.com/gameacc2025/martest/actions/runs/46273165423); PostgreSQL migration PASS [46273164905](https://github.com/gameacc2025/martest/actions/runs/46273164905); Runtime/Browser PASS [46273164904](https://github.com/gameacc2025/martest/actions/runs/46273164904). Token-level checks are not a full rendered-component contrast audit.
+
+
+## 2026-11-29 — F4/F5 shared modal accessibility slice — VERIFIED
+
+- Shared `TemConfirmModal` now manages initial focus, Tab/Shift+Tab containment, focus restoration, Escape and pending-operation dismissal.
+- Three shared-ui regression tests pass on exact-main SHA `41f17657339bb01023c141f4fb4d2a6633315a01`.
+- The stale Website palette test expectations were corrected after the light/dark placeholder token change; no production palette regression was introduced.
+- Exact-main CI: PASS — 499 frontend/shared tests across 82 files, 1,946 backend tests and all three app builds ([46273165423](https://github.com/gameacc2025/martest/actions/runs/46273165423)).
+- Fresh PostgreSQL migrations: PASS — 19 migrations and 101 Prisma model/table parity ([46273164905](https://github.com/gameacc2025/martest/actions/runs/46273164905)).
+- Runtime/browser: PASS — B2C + B2B integrated flow, 12/12 Playwright, seed idempotency, retail lifecycle, concurrency, CRM, grants and teardown ([46273164904](https://github.com/gameacc2025/martest/actions/runs/46273164904)).
+- Still open: full rendered contrast audit, all-route keyboard/dropdown/accordion coverage, zoom/reflow and owner-local environment checks.
