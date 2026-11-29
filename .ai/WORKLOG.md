@@ -1,3 +1,15 @@
+## 2026-11-29 — Company Dashboard stats contract validation
+
+- Added a complete guard for the backend InquiryStats payload before assigning dashboard state. Invalid aggregates/arrays now show the retryable failure state; omitted zero-count Prisma groupBy keys remain valid zeros only when the map is well-formed.
+- Added contract, zero-count, malformed-payload and regression tests.
+- **Exact tested SHA:** `a664f81d2018e85ebf3c27248531443d775010c0`.
+- **CI PASS:** [46253787346](https://github.com/gameacc2025/martest/actions/runs/46253787346) — 493 frontend/shared tests across 81 files, 1,861 backend tests, all frontend builds.
+- **Fresh PostgreSQL migration PASS:** [46253787370](https://github.com/gameacc2025/martest/actions/runs/46253787370).
+- **Runtime + browser PASS:** [46253787394](https://github.com/gameacc2025/martest/actions/runs/46253787394) — migrations, schema parity, seed idempotency, retail/order/payment/reservation, concurrency, notifications, CRM, role grants, browser smoke tests and teardown.
+- Intermediate test-only expectation failures were corrected before the final SHA; all final checks passed. Local Windows/shared DB and live-provider verification remain outside this CI environment.
+
+---
+
 ## 2026-11-29 — Dashboard permission and data-integrity hardening
 
 - Admin dashboard now renders an explicit denied state for users without `dashboard.read`; removed the self-redirect and prevents dashboard fetches for denied users.
