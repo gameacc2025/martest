@@ -108,6 +108,15 @@ describe('Admin dashboard list failure states', () => {
   })
 })
 
+describe('Admin dashboard permission denial', () => {
+  it('renders an explicit access-denied state instead of redirecting to itself', () => {
+    expect(dashboardSource).toContain("!authStore.hasPermission('dashboard.read')");
+    expect(dashboardSource).toContain('شما مجوز مشاهده داشبورد مدیریت را ندارید');
+    expect(dashboardSource).toContain("if (!authStore.hasPermission('dashboard.read')) return");
+    expect(dashboardSource).not.toContain("router.replace({ name: 'admin-dashboard' })");
+  });
+});
+
 describe('createLatestRequestGuard', () => {
   it('ignores stale responses independently for each dashboard data source', () => {
     const guard = createLatestRequestGuard()
