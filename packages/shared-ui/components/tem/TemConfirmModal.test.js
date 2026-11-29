@@ -43,7 +43,7 @@ describe('TemConfirmModal accessibility', () => {
     wrapper.unmount()
   })
 
-  it('closes on Escape and announces a pending confirmation while disabling dismiss actions', async () => {
+  it('keeps a pending confirmation open and disables dismiss actions', async () => {
     const wrapper = mount(TemConfirmModal, {
       attachTo: document.body,
       props: { modelValue: true, loading: true, title: 'در حال ثبت' },
