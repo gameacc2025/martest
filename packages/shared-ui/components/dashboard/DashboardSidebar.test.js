@@ -60,7 +60,7 @@ describe('DashboardSidebar mobile drawer semantics', () => {
 })
 
 
-
+describe('DashboardSidebar mobile drawer focus management', () => {
   it('traps mobile drawer Tab navigation and restores focus to its opener', async () => {
     const opener = document.createElement('button')
     opener.textContent = 'Open navigation'
@@ -105,6 +105,7 @@ describe('DashboardSidebar mobile drawer semantics', () => {
     expect(document.activeElement).toBe(opener)
     wrapper.unmount()
   })
+})
 
 describe('DashboardSidebar actions', () => {
   it('does not render a second collapse control or a product creation action', () => {

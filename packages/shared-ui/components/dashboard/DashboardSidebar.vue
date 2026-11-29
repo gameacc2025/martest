@@ -163,6 +163,9 @@ const tooltipOptions = computed(() => ({ position: 'left' }))
 
 <template>
   <aside
+    ref="sidebarRef"
+    tabindex="-1"
+    @keydown="handleMobileKeydown"
     class="dash-sidebar"
     :role="mobileOpen ? 'dialog' : null"
     :aria-modal="mobileOpen ? 'true' : null"
