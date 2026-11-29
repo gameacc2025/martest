@@ -5,7 +5,7 @@
 **PROJECT-WIDE-AUDIT-AND-REPAIR-2026-11-19**  
 **Lead:** main coordinator  
 **Allowed branch:** existing `main` only  
-**Latest verified code SHA:** `28e07ace0c23b29a0fc3362722a499f84141c042`  
+**Latest code SHA:** `83244a5ca7112511062532067cadf5d95717a5c0` (contrast-token slice; automated status not yet observed)  
 
 B2C retail must operate alongside B2B. The approved retail scope and owner decisions are recorded in `.ai/decisions.md` and Workstream H of `.ai/current-task.md`.
 
@@ -16,6 +16,13 @@ B2C retail must operate alongside B2B. The approved retail scope and owner decis
 | CI | **PASS** | [Run 46255356479](https://github.com/gameacc2025/martest/actions/runs/46255356479) — frontend/shared tests, backend tests and Website/Company/Admin builds |
 | Fresh PostgreSQL migrations | **PASS** | [Run 46255356513](https://github.com/gameacc2025/martest/actions/runs/46255356513) — fresh DB migration and Prisma model/table parity |
 | Docker Runtime + Browser | **PASS** | [Run 46255356518](https://github.com/gameacc2025/martest/actions/runs/46255356518) — all panels/API proxies, migrations, seeds twice/idempotency, B2C retail/order/payment/reservation, concurrency, CRM, role grants, browser smoke and teardown |
+
+
+## Latest contrast audit note
+
+- Fixed low-contrast light muted text and light/dark input placeholder tokens; regression assertions were added for WCAG AA 4.5:1 text contrast.
+- Code commits: `88d5a09` and `83244a5`.
+- Validation is **NOT YET VERIFIED**: no CI/status runs were returned for the latest test commit when checked. The previous CI/migration/runtime PASS evidence applies to earlier SHAs only.
 
 ## Completed in the latest hardening pass
 
