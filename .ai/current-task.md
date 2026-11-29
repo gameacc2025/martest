@@ -1,3 +1,5 @@
+# PROJECT-WIDE-AUDIT-AND-REPAIR-2026-11-19
+
 ## 2026-11-29 — DASHBOARD-F3-ACCESS-DATA-02 — Dashboard access and data-integrity hardening
 
 - **Status:** DONE for this bounded slice; project-wide F2/F3–F5 audit remains PARTIAL.
@@ -12,7 +14,7 @@
 
 ---
 
-# PROJECT-WIDE-AUDIT-AND-REPAIR-2026-11-19
+
 
 **Status:** 2026-11-29 — Latest dashboard hardening on `main` passed CI, fresh PostgreSQL migration validation and Docker/runtime/browser validation. Admin dashboard permission denial no longer self-redirects; Company inquiry KPIs reject incomplete/invalid aggregates. Workstreams A–D and B2C+B2B bounded acceptance remain verified. Overall project audit is PARTIAL: F2 date/timezone and performance SLO; route-wide F3, design/contrast F4, accessibility F5; owner-local and live-provider gates remain open.
 **Repository:** gameacc2025/martest  
