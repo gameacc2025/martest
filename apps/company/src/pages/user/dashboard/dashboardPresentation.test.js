@@ -7,6 +7,7 @@ import {
   buildCompanyDashboardMetrics,
   sortRecentDashboardItems,
   reconcileProductStatusCounts,
+  isValidInquiryStats,
 } from './dashboardPresentation.js'
 
 const scenarios = {
@@ -62,6 +63,29 @@ describe('Company dashboard product status scenarios', () => {
 })
 
 
+describe('Company inquiry statistics API contract', () => {
+  const validStats = {
+    sent: { total: 0, byStatus: {} },
+    received: { total: 0, byStatus: {}, new: 0, closed: 0 },
+    responses: { total: 0, byStatus: {}, awaiting: 0, selected: 0, successRate: 0 },
+    recentInquiries: [],
+    recentResponses: [],
+  }
+
+  it('accepts the complete backend stats contract, including omitted zero-count groupBy statuses', () => {
+    expect(isValidInquiryStats(validStats)).toBe(true)
+  })
+
+  it('rejects missing aggregates, invalid counts, malformed recent lists and invalid success rates', () => {
+    expect(isValidInquiryStats(null)).toBe(false)
+    expect(isValidInquiryStats({ ...validStats, received: undefined })).toBe(false)
+    expect(isValidInquiryStats({ ...validStats, responses: { ...validStats.responses, total: '0' } })).toBe(false)
+    expect(isValidInquiryStats({ ...validStats, sent: { total: 0, byStatus: { OPEN: -1 } } })).toBe(false)
+    expect(isValidInquiryStats({ ...validStats, recentResponses: {} })).toBe(false)
+    expect(isValidInquiryStats({ ...validStats, responses: { ...validStats.responses, successRate: 101 } })).toBe(false)
+  })
+})
+
 describe('Company dashboard compact ecommerce metrics', () => {
   it('uses live inquiry and product counts where APIs provide them', () => {
     const metrics = buildCompanyDashboardMetrics({
@@ -100,6 +124,16 @@ describe('Company dashboard compact ecommerce metrics', () => {
       value: null,
       hint: 'داده در دسترس نیست',
     })
+  })
+
+  it('treats omitted Prisma groupBy status keys as true zero counts', () => {
+    const metrics = buildCompanyDashboardMetrics({
+      stats: { received: { byStatus: {} }, responses: { total: 0 } },
+      productStatusCounts: null,
+    })
+    expect(metrics.find(item => item.key === 'active-inquiries').value).toBe(0)
+    expect(metrics.find(item => item.key === 'answered-inquiries').value).toBe(0)
+    expect(metrics.find(item => item.key === 'participated-inquiries').value).toBe(0)
   })
 
   it('rejects negative and fractional inquiry counters', () => {
