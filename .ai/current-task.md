@@ -1,9 +1,23 @@
+## 2026-11-29 — DASHBOARD-F3-ACCESS-DATA-02 — Dashboard access and data-integrity hardening
+
+- **Status:** DONE for this bounded slice; project-wide F2/F3–F5 audit remains PARTIAL.
+- **Changes:** Admin users without `dashboard.read` now receive an explicit denied state; no self-redirect or dashboard data fetch occurs. Company dashboard inquiry KPI builders reject missing, negative, fractional and nonnumeric aggregates rather than presenting fabricated zeroes.
+- **Regression tests:** Added Admin permission-denial and Company incomplete/invalid aggregate coverage.
+- **Exact tested code SHA:** `3b372d0b9f2e60f87e07e7617e5249ee2983216a` on existing `main`.
+- **CI PASS:** [46244432057](https://github.com/gameacc2025/martest/actions/runs/46244432057) — frontend/shared and backend tests plus all frontend builds.
+- **Fresh PostgreSQL migration PASS:** [46244432058](https://github.com/gameacc2025/martest/actions/runs/46244432058) — fresh database migration, Prisma client/schema and model/table parity.
+- **Runtime + browser PASS:** [46244432041](https://github.com/gameacc2025/martest/actions/runs/46244432041) — Compose services, PostgreSQL migrations, seeds twice/idempotency, retail/order/payment/reservation, inventory and Price Tier concurrency, notifications, CRM conversion/merge/rollback, role grants and browser smoke tests across panels/API proxies; teardown successful.
+- **Scope boundary:** CI does not verify owner-local Windows/Docker/shared DB, production provider credentials, real payment settlement or commercial return/refund policy. F2 date/timezone semantics and production performance SLO still need approved contracts; broader F3–F5 route, visual/contrast, keyboard/zoom/accessibility audits remain open.
+- **Next:** Continue route-wide F3/F4/F5 audit and F2 contract/performance review; do not mark the full project audit complete from this bounded dashboard slice.
+
+---
+
 # PROJECT-WIDE-AUDIT-AND-REPAIR-2026-11-19
 
-**Status:** 2026-11-26 — Workstreams A (nested-resource security), B (integrity), C and D executable slices completed; B2C retail operates alongside B2B Inquiry/RFQ. CRM/Support bounded acceptance passes. FAQ keyboard disclosure and B2C content corrected. Dashboard F2 date/timezone contract and performance SLO remain open; broad F3–F5 UI/accessibility audits and owner/environment gates remain open.
+**Status:** 2026-11-29 — Latest dashboard hardening on `main` passed CI, fresh PostgreSQL migration validation and Docker/runtime/browser validation. Admin dashboard permission denial no longer self-redirects; Company inquiry KPIs reject incomplete/invalid aggregates. Workstreams A–D and B2C+B2B bounded acceptance remain verified. Overall project audit is PARTIAL: F2 date/timezone and performance SLO; route-wide F3, design/contrast F4, accessibility F5; owner-local and live-provider gates remain open.
 **Repository:** gameacc2025/martest  
 **Integration branch:** main only; lead owns serialized writes/commits/pushes.  
-**Latest fully tested code SHA:** `7e3cf0621771a4a860224f6b4dbb0f10cd9ce0ad`
+**Latest fully tested code SHA:** `3b372d0b9f2e60f87e07e7617e5249ee2983216a`
 
 ## 2026-11-26 — PRODUCT-ROUTE-FAQ-A11Y-01 — Nested-resource permission matrix and B2C FAQ accuracy
 
