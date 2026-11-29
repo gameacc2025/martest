@@ -119,10 +119,9 @@ describe('Admin dashboard permission denial', () => {
 
 describe('Admin dashboard mobile table layout', () => {
   it('keeps responsive table rows inside the viewport without horizontal margins', () => {
-    const mobileTableRules = dashboardSource.slice(
-      dashboardSource.indexOf('.admin-dashboard-table-wrap .tm-table tr {'),
-      dashboardSource.indexOf('.admin-dashboard-table-wrap .tm-table td {'),
-    )
+    const mobileTableRules = dashboardSource.match(
+      /\.admin-dashboard-table-wrap \.tm-table tr \{([^}]*)\}/,
+    )?.[1] || ''
     expect(mobileTableRules).toContain('box-sizing: border-box')
     expect(mobileTableRules).toContain('max-width: 100%')
     expect(mobileTableRules).toContain('margin: 10px 0')
