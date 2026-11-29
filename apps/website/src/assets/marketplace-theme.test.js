@@ -17,7 +17,24 @@ const inquiries = website('src/pages/public/MyInquiries.vue')
 const notifications = website('src/pages/public/Notifications.vue')
 const productDetails = website('src/pages/public/ProductDetails.vue')
 
+
+function relativeLuminance(hex) {
+  const channels = hex.slice(1).match(/.{2}/g).map((part) => parseInt(part, 16) / 255)
+  const linear = channels.map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+}
+
+function contrastRatio(foreground, background) {
+  const values = [relativeLuminance(foreground), relativeLuminance(background)].sort((a, b) => b - a)
+  return (values[0] + 0.05) / (values[1] + 0.05)
+}
+
 describe('Website visual system — latest owner-supplied prototype', () => {
+  it('keeps muted and placeholder text at WCAG AA contrast in both themes', () => {
+    expect(contrastRatio('#536B83', '#F0F7FA')).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio('#64748B', '#FFFFFF')).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio('#8FA6BC', '#122438')).toBeGreaterThanOrEqual(4.5)
+  })
   it('uses the shared Website-approved light/dark tokens as the only root palette source', () => {
     expect(entry).toContain("import './assets/marketplace-theme.scss'")
     expect(entry).toContain("import '@telecom/shared-ui/assets/design-system/newtemp-reference.scss'")
@@ -25,7 +42,7 @@ describe('Website visual system — latest owner-supplied prototype', () => {
     for (const color of [
       '#22D3EE', '#06B6D4', '#0891B2', '#0E7490', '#155E75', '#164E63', '#6366F1', '#4F46E5', '#4338CA', '#818CF8', '#A5B4FC', '#8B5CF6', '#7C3AED', '#A78BFA',
       '#0A1625', '#122438', '#F0F7FA', '#F0FDFF', '#F1F5F9', '#DCE8EF',
-      '#102A43', '#627D98', '#94A3B8', '#0D1B2A', '#193149', '#172B40',
+      '#102A43', '#536B83', '#94A3B8', '#0D1B2A', '#193149', '#172B40',
       '#24394D', '#F0F9FF', '#9FB3C8', '#71869B'
     ]) expect(sharedTheme).toContain(color)
     expect(sharedTheme).toContain(':root.app-dark')
