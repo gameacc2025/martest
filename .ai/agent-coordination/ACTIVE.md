@@ -6,7 +6,6 @@
 **Lead:** main coordinator  
 **Allowed branch:** existing `main` only  
 **Latest verified code SHA:** `28e07ace0c23b29a0fc3362722a499f84141c042`  
-**Latest remote main SHA (documentation-only commits after code verification):** `7d3b4b2ea037fe11cf417324ba8a1e0c553afe7b`
 
 B2C retail must operate alongside B2B. The approved retail scope and owner decisions are recorded in `.ai/decisions.md` and Workstream H of `.ai/current-task.md`.
 
