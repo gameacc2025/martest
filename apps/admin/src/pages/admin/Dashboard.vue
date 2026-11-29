@@ -632,9 +632,11 @@ onMounted(() => {
   .admin-dashboard-table-wrap .tm-table tr,
   .admin-dashboard-table-wrap .tm-table td { display: block; width: 100%; }
   .admin-dashboard-table-wrap .tm-table tr {
+    box-sizing: border-box;
+    max-width: 100%;
     border: 1px solid var(--ds-color-border);
     border-radius: var(--ds-radius-md);
-    margin: 10px;
+    margin: 10px 0;
     padding: 6px;
   }
   .admin-dashboard-table-wrap .tm-table td {
