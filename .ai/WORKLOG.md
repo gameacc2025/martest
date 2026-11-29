@@ -1,3 +1,14 @@
+## 2026-11-29 — Admin Dashboard mobile table overflow fix
+
+- Mobile responsive table rows no longer combine `width: 100%` with horizontal margins; added border-box sizing, max-width containment and vertical-only margins.
+- Added a CSS contract regression test. Browser smoke tests across all panels/API proxies passed.
+- **Exact tested SHA:** `9022767a5a5c3be44361d345f54783f46f60c64c`.
+- **CI PASS:** [46254491486](https://github.com/gameacc2025/martest/actions/runs/46254491486).
+- **Fresh PostgreSQL migration PASS:** [46254491484](https://github.com/gameacc2025/martest/actions/runs/46254491484).
+- **Runtime + browser PASS:** [46254491481](https://github.com/gameacc2025/martest/actions/runs/46254491481) — database/seed/runtime/browser acceptance and disposable teardown.
+
+---
+
 ## 2026-11-29 — Company Dashboard stats contract validation
 
 - Added a complete guard for the backend InquiryStats payload before assigning dashboard state. Invalid aggregates/arrays now show the retryable failure state; omitted zero-count Prisma groupBy keys remain valid zeros only when the map is well-formed.
