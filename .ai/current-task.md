@@ -1,14 +1,28 @@
 # PROJECT-WIDE-AUDIT-AND-REPAIR-2026-11-19
 
+## 2026-11-29 — DASHBOARD-STATS-CONTRACT-03 — Inquiry statistics contract validation
+
+- **Status:** DONE for this dashboard integrity slice.
+- **Changes:** Added validation for the full backend InquiryStats response shape before Company Dashboard state accepts it. Invalid/malformed aggregates and malformed recent-item lists produce the retryable error state. Valid Prisma `groupBy` maps may omit zero-count statuses; those omitted statuses are treated as zero only after the containing map is validated.
+- **Regression coverage:** Contract acceptance/rejection, zero-count groupBy semantics, malformed successful API response, and invalid count values.
+- **Exact tested code SHA:** `a664f81d2018e85ebf3c27248531443d775010c0`.
+- **CI PASS:** [46253787346](https://github.com/gameacc2025/martest/actions/runs/46253787346) — 81 frontend/shared test files; 493 tests (all passing); 1,861 backend tests; all frontend builds.
+- **Fresh PostgreSQL migration PASS:** [46253787370](https://github.com/gameacc2025/martest/actions/runs/46253787370).
+- **Runtime + browser PASS:** [46253787394](https://github.com/gameacc2025/martest/actions/runs/46253787394) — service health, all migrations, Prisma schema parity, seeds twice, retail seed idempotency, catalog/checkout preview, PostgreSQL order/payment/reservation, Price Tier and inventory concurrency, notification idempotency, CRM concurrency/rollback, AD-1/AD-3 grants, browser smoke tests across all panels/API proxies; disposable environment teardown PASS.
+- **Note:** An intermediate CI attempt exposed two test expectation errors (omitted groupBy status is zero; shallow-mounted panel text is not rendered). Corrected both tests; final SHA above passed the full suite.
+- **Remaining project-wide gates:** F2 time-window/timezone and performance SLO contracts; broader F3–F5 route/design/accessibility audits; owner-local and live-provider checks remain unverified.
+
+---
+
 ## 2026-11-29 — DASHBOARD-F3-ACCESS-DATA-02 — Dashboard access and data-integrity hardening
 
 - **Status:** DONE for this bounded slice; project-wide F2/F3–F5 audit remains PARTIAL.
 - **Changes:** Admin users without `dashboard.read` now receive an explicit denied state; no self-redirect or dashboard data fetch occurs. Company dashboard inquiry KPI builders reject missing, negative, fractional and nonnumeric aggregates rather than presenting fabricated zeroes.
 - **Regression tests:** Added Admin permission-denial and Company incomplete/invalid aggregate coverage.
-- **Exact tested code SHA:** `3b372d0b9f2e60f87e07e7617e5249ee2983216a` on existing `main`.
-- **CI PASS:** [46244432057](https://github.com/gameacc2025/martest/actions/runs/46244432057) — frontend/shared and backend tests plus all frontend builds.
-- **Fresh PostgreSQL migration PASS:** [46244432058](https://github.com/gameacc2025/martest/actions/runs/46244432058) — fresh database migration, Prisma client/schema and model/table parity.
-- **Runtime + browser PASS:** [46244432041](https://github.com/gameacc2025/martest/actions/runs/46244432041) — Compose services, PostgreSQL migrations, seeds twice/idempotency, retail/order/payment/reservation, inventory and Price Tier concurrency, notifications, CRM conversion/merge/rollback, role grants and browser smoke tests across panels/API proxies; teardown successful.
+- **Exact tested code SHA:** `a664f81d2018e85ebf3c27248531443d775010c0` on existing `main`.
+- **CI PASS:** [46253787346](https://github.com/gameacc2025/martest/actions/runs/46253787346) — frontend/shared and backend tests plus all frontend builds.
+- **Fresh PostgreSQL migration PASS:** [46253787370](https://github.com/gameacc2025/martest/actions/runs/46253787370) — fresh database migration, Prisma client/schema and model/table parity.
+- **Runtime + browser PASS:** [46253787394](https://github.com/gameacc2025/martest/actions/runs/46253787394) — Compose services, PostgreSQL migrations, seeds twice/idempotency, retail/order/payment/reservation, inventory and Price Tier concurrency, notifications, CRM conversion/merge/rollback, role grants and browser smoke tests across panels/API proxies; teardown successful.
 - **Scope boundary:** CI does not verify owner-local Windows/Docker/shared DB, production provider credentials, real payment settlement or commercial return/refund policy. F2 date/timezone semantics and production performance SLO still need approved contracts; broader F3–F5 route, visual/contrast, keyboard/zoom/accessibility audits remain open.
 - **Next:** Continue route-wide F3/F4/F5 audit and F2 contract/performance review; do not mark the full project audit complete from this bounded dashboard slice.
 
@@ -16,10 +30,10 @@
 
 
 
-**Status:** 2026-11-29 — Latest dashboard hardening on `main` passed CI, fresh PostgreSQL migration validation and Docker/runtime/browser validation. Admin dashboard permission denial no longer self-redirects; Company inquiry KPIs reject incomplete/invalid aggregates. Workstreams A–D and B2C+B2B bounded acceptance remain verified. Overall project audit is PARTIAL: F2 date/timezone and performance SLO; route-wide F3, design/contrast F4, accessibility F5; owner-local and live-provider gates remain open.
+**Status:** 2026-11-29 — Latest dashboard and stats-contract hardening passed CI, fresh PostgreSQL migration validation and Docker/runtime/browser validation on `main`. Admin dashboard permission denial no longer self-redirects; Company dashboard validates the backend inquiry-stats contract and handles omitted zero-count groupBy statuses correctly. Workstreams A–D and B2C+B2B bounded acceptance remain verified. Overall project audit is PARTIAL: F2 date/timezone and performance SLO; route-wide F3, design/contrast F4, accessibility F5; owner-local and live-provider gates remain open.
 **Repository:** gameacc2025/martest  
 **Integration branch:** main only; lead owns serialized writes/commits/pushes.  
-**Latest fully tested code SHA:** `3b372d0b9f2e60f87e07e7617e5249ee2983216a`
+**Latest fully tested code SHA:** `a664f81d2018e85ebf3c27248531443d775010c0`
 
 ## 2026-11-26 — PRODUCT-ROUTE-FAQ-A11Y-01 — Nested-resource permission matrix and B2C FAQ accuracy
 
