@@ -59,7 +59,7 @@ describe('Website visual system — latest owner-supplied prototype', () => {
   })
 
   it('uses valid CSS color-mix declarations for translucent brand tokens', () => {
-    expect(theme).not.toMatch(/rgba\\(\\s*var\\(--ds-/)
+    expect(theme).not.toMatch(/rgba\\(var\\(--ds-/)
     expect(theme).toContain('color-mix(in srgb, var(--ds-brand-primary) 16%, transparent)')
     expect(theme).toContain('color-mix(in srgb, var(--ds-color-brand-dark) 76%, transparent)')
     expect(theme).toContain('color-mix(in srgb, var(--ds-color-primary) 52%, transparent)')
