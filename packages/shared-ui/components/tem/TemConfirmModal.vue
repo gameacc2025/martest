@@ -38,6 +38,7 @@ watch(
       restoreFocus()
     }
   },
+  { immediate: true },
 )
 
 function close() {
@@ -48,6 +49,7 @@ function close() {
 function handleKeydown(event) {
   if (event.key === 'Escape') {
     event.preventDefault()
+    if (props.loading) return
     close()
     return
   }
@@ -81,7 +83,7 @@ onBeforeUnmount(restoreFocus)
 
 <template>
   <Teleport to="body">
-    <div v-if="modelValue" class="backdrop" @click.self="close">
+    <div v-if="modelValue" class="backdrop" @click.self="!loading && close()">
       <section
         ref="dialogRef"
         class="dialog"
