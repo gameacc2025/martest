@@ -88,7 +88,7 @@ import { useToast } from 'primevue/usetoast'
 import { inquiriesApi, productsApi } from '@telecom/api-client'
 import { useAuthStore } from '../../../stores/auth'
 import { NoDataState } from '@telecom/shared-ui/components/common/feedback'
-import { PRODUCT_STATUSES, buildProductSegments, buildProductLegendItems, sumProductStatusCounts, buildCompanyDashboardMetrics, sortRecentDashboardItems, reconcileProductStatusCounts } from './dashboardPresentation.js'
+import { PRODUCT_STATUSES, buildProductSegments, buildProductLegendItems, sumProductStatusCounts, buildCompanyDashboardMetrics, sortRecentDashboardItems, reconcileProductStatusCounts, isValidInquiryStats } from './dashboardPresentation.js'
 
 import QuickActions from '@telecom/shared-ui/components/admin/dashboard/QuickActions.vue'
 import EntityList from '@telecom/shared-ui/components/admin/dashboard/EntityList.vue'
@@ -356,7 +356,11 @@ async function fetchStats() {
   try {
     const res = await inquiriesApi.getStats()
     const body = res?.data ?? res
-    stats.value = body?.data ?? body
+    const payload = body?.data ?? body
+    if (!isValidInquiryStats(payload)) {
+      throw new Error('Inquiry statistics response does not match the documented API contract')
+    }
+    stats.value = payload
   } catch (err) {
     statsError.value = true
     stats.value = null
