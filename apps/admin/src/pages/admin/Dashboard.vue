@@ -324,10 +324,10 @@ async function rejectProduct() {
 // don't re-derive it here. Feature access WITHIN the app is permission-based:
 // this page requires dashboard.read.
 onMounted(() => {
-  if (!authStore.hasPermission('dashboard.read')) {
-    router.replace({ name: 'admin-dashboard' })
-    return
-  }
+  // Never redirect a user without dashboard.read back to this same route.
+  // The template renders an explicit access-denied state and no dashboard
+  // requests are started for users who lack this permission.
+  if (!authStore.hasPermission('dashboard.read')) return
 
   // Fire independent requests in parallel.
   fetchStats()
@@ -340,6 +340,16 @@ onMounted(() => {
 
 <template>
   <div class="admin-dashboard">
+    <Message
+      v-if="!authStore.hasPermission('dashboard.read')"
+      severity="warn"
+      :closable="false"
+      role="alert"
+      class="admin-dashboard-msg"
+    >
+      شما مجوز مشاهده داشبورد مدیریت را ندارید. برای دریافت دسترسی با مدیر سیستم تماس بگیرید.
+    </Message>
+    <template v-else>
     <Message v-if="statsError" severity="error" :closable="false" class="admin-dashboard-msg">
       <div class="admin-dashboard-state-error">
         <span>{{ typeof statsError === 'string' ? statsError : 'آمار سیستم در دسترس نیست.' }}</span>
@@ -543,6 +553,7 @@ onMounted(() => {
         <Button label="رد محصول" icon="pi pi-times" severity="danger" :loading="rejectingId !== null" @click="rejectProduct" />
       </template>
     </Dialog>
+    </template>
   </div>
 </template>
 
