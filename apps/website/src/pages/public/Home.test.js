@@ -46,7 +46,7 @@ describe('Website homepage — Telecom Market.html exact composition', () => {
   })
 
   it('contains every major homepage section from the supplied HTML reference', () => {
-    for (const section of ['stats', 'cats', 'prods', 'bl', 'tms', 'rfq']) {
+    for (const section of ['stats', 'cats', 'prods', 'bl', 'rfq']) {
       expect(source).toContain('class="' + section)
     }
     expect(source).not.toContain('جدیدترین محصولات خرده‌فروشی')
@@ -122,8 +122,9 @@ describe('Website homepage — Telecom Market.html exact composition', () => {
   it('does not invent marketplace performance data or claim unavailable integrations are live', () => {
     expect(source).toContain('تأمین‌کنندگان ثبت‌شده')
     expect(source).toContain('<b>—</b>')
-    expect(source).toContain('دیدگاه نمونه')
-    expect(source).toContain('پس از اتصال سرویس نظرات')
+    expect(source).not.toContain('class="tms"')
+    expect(source).not.toContain('دیدگاه نمونه')
+    expect(source).not.toContain('پس از اتصال سرویس نظرات')
     expect(source).toContain('محصولی با نشان منتخب برای نمایش دریافت نشد')
     expect(source).not.toContain('پرفروش‌ترین محصولات')
     expect(source).not.toContain('setInterval(ct, 1000)')
