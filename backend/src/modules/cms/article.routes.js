@@ -2,6 +2,12 @@ const ctrl = require('./article.controller');
 const { requireExactAccessType, requirePermission } = require('../../middlewares/rbac');
 const { articleProperties } = require('./article.schemas');
 
+async function requireArticlePublishPermission(request, reply) {
+  if (['PUBLISHED', 'SCHEDULED'].includes(request.body?.status)) {
+    return requirePermission('cms.articles.publish')(request, reply);
+  }
+}
+
 const idParams = { type: 'object', required: ['id'], properties: { id: { type: 'integer', minimum: 1 } } };
 const slugParams = { type: 'object', required: ['slug'], properties: { slug: { type: 'string', minLength: 1, maxLength: 220 } } };
 const revisionParams = { type: 'object', required: ['id', 'revisionNo'], properties: { id: { type: 'integer', minimum: 1 }, revisionNo: { type: 'integer', minimum: 1 } } };
@@ -63,19 +69,19 @@ async function articleRoutes(fastify) {
 
   fastify.post('/manage', {
     onRequest: [fastify.authenticate],
-    preHandler: [requireExactAccessType('STAFF'), requirePermission('cms.articles.create')],
+    preHandler: [requireExactAccessType('STAFF'), requirePermission('cms.articles.create'), requireArticlePublishPermission],
     schema: { tags: ['CMS - Articles (Admin)'], summary: 'Create article', body: createBody },
   }, ctrl.create);
 
   fastify.patch('/manage/:id', {
     onRequest: [fastify.authenticate],
-    preHandler: [requireExactAccessType('STAFF'), requirePermission('cms.articles.update')],
+    preHandler: [requireExactAccessType('STAFF'), requirePermission('cms.articles.update'), requireArticlePublishPermission],
     schema: { tags: ['CMS - Articles (Admin)'], summary: 'Update article', params: idParams, body: updateBody },
   }, ctrl.update);
 
   fastify.patch('/manage/:id/status', {
     onRequest: [fastify.authenticate],
-    preHandler: [requireExactAccessType('STAFF'), requirePermission('cms.articles.update')],
+    preHandler: [requireExactAccessType('STAFF'), requirePermission('cms.articles.update'), requireArticlePublishPermission],
     schema: { tags: ['CMS - Articles (Admin)'], summary: 'Change article status', params: idParams, body: statusBody },
   }, ctrl.changeStatus);
 
@@ -99,7 +105,7 @@ async function articleRoutes(fastify) {
 
   fastify.post('/manage/:id/revisions/:revisionNo/restore', {
     onRequest: [fastify.authenticate],
-    preHandler: [requireExactAccessType('STAFF'), requirePermission('cms.articles.update')],
+    preHandler: [requireExactAccessType('STAFF'), requirePermission('cms.articles.update'), requirePermission('cms.articles.publish')],
     schema: { tags: ['CMS - Articles (Admin)'], summary: 'Restore article to a specific revision', params: revisionParams },
   }, ctrl.restoreRevision);
 

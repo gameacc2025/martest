@@ -13,6 +13,7 @@ const confirm = useConfirm()
 const { can } = usePermissions()
 const canCreate = computed(() => can('cms.articles.create'))
 const canUpdate = computed(() => can('cms.articles.update'))
+const canPublish = computed(() => can('cms.articles.publish'))
 const canDelete = computed(() => can('cms.articles.delete'))
 const canUpload = computed(() => can('media.upload'))
 const canPreview = computed(() => can('cms.articles.read'))
@@ -244,6 +245,7 @@ async function save() {
       canonicalUrl: form.value.canonicalUrl?.trim() || null,
       isIndexable: form.value.isIndexable,
     }
+    if (!canPublish.value) delete payload.status
     if (editingId.value) {
       await cmsArticlesApi.update(editingId.value, payload)
     } else {
@@ -387,7 +389,7 @@ onMounted(async () => {
         <div class="article-form__field"><label for="article-content">محتوا *</label><Editor v-model="form.content" :editorStyle="{ height: '400px' }" :plugins="editorPlugins" toolbar="bold italic underline strikethrough | heading | alignleft aligncenter alignright | bullist numlist | outdent indent | link image table | code blockquote | undo redo" /></div>
         <div class="article-form__grid">
           <div class="article-form__field"><label for="article-type">نوع مقاله *</label><Select id="article-type" v-model="form.type" :options="typeOptions" option-label="label" option-value="value" placeholder="نوع را انتخاب کنید" /></div>
-          <div class="article-form__field"><label for="article-status">وضعیت *</label><Select id="article-status" v-model="form.status" :options="statusOptions" option-label="label" option-value="value" placeholder="وضعیت را انتخاب کنید" /></div>
+          <div class="article-form__field"><label for="article-status">وضعیت *</label><Select v-if="canPublish" id="article-status" v-model="form.status" :options="statusOptions" option-label="label" option-value="value" placeholder="وضعیت را انتخاب کنید" /><InputText v-else id="article-status" :model-value="statusLabel(form.status)" disabled /></div>
         </div>
         <div class="article-form__grid">
           <div class="article-form__field"><label for="article-cover">تصویر جلد</label><div class="article-upload"><input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp" @change="uploadImage" /><Button v-if="canUpload" label="انتخاب تصویر" icon="pi pi-upload" severity="secondary" outlined :loading="uploading" @click="fileInput?.click()" /><span>{{ form.coverImageKey ? 'تصویر بارگذاری شده است' : 'JPG، PNG یا WebP — حداکثر ۸ مگابایت' }}</span></div><img v-if="form.coverImageKey" :src="`/api/v1/uploads/${form.coverImageKey}`" alt="پیش‌نمایش تصویر جلد" class="article-preview" /></div>

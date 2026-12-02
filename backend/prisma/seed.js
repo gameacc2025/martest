@@ -330,6 +330,7 @@ const PERMISSIONS = [
   { name: 'cms.articles.read',   label: 'مشاهده مقالات',  group: 'مدیریت محتوا - مقالات', description: 'مشاهده لیست مقالات و جزئیات.' },
   { name: 'cms.articles.create', label: 'ایجاد مقاله',    group: 'مدیریت محتوا - مقالات', description: 'ایجاد مقاله جدید.' },
   { name: 'cms.articles.update', label: 'ویرایش مقاله',   group: 'مدیریت محتوا - مقالات', description: 'ویرایش محتوای مقاله.' },
+  { name: 'cms.articles.publish', label: 'انتشار مقاله', group: 'مدیریت محتوا - مقالات', description: 'انتشار یا زمان‌بندی انتشار مقاله.' },
   { name: 'cms.articles.delete', label: 'حذف مقاله',     group: 'مدیریت محتوا - مقالات', description: 'حذف و آرشیو مقاله.' },
 
   // CMS - Categories
@@ -400,7 +401,7 @@ const ROLE_PERMISSIONS = {
     'crm.tasks.read', 'crm.tasks.create', 'crm.tasks.update', 'crm.tasks.assign',
     'crm.notes.read', 'crm.notes.create',
     // CMS
-    'cms.articles.read', 'cms.articles.create', 'cms.articles.update', 'cms.articles.delete',
+    'cms.articles.read', 'cms.articles.create', 'cms.articles.update', 'cms.articles.publish', 'cms.articles.delete',
     'cms.categories.read', 'cms.categories.create', 'cms.categories.update', 'cms.categories.delete',
     'cms.tags.read', 'cms.tags.create', 'cms.tags.update', 'cms.tags.delete',
     'cms.faqs.read', 'cms.faqs.create', 'cms.faqs.update', 'cms.faqs.delete',
