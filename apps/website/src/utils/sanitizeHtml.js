@@ -89,6 +89,7 @@ export function renderArticleContent(article) {
     ? article.content
     : article.content == null ? '' : JSON.stringify(article.content);
 
+  if (typeof article.renderedContent === 'string') return sanitizeHtml(article.renderedContent);
   if (article.contentFormat === 'HTML') return sanitizeHtml(content);
   return escapeHtml(content).replace(/\r?\n/g, '<br>');
 }

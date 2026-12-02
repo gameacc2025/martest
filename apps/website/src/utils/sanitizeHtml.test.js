@@ -36,3 +36,15 @@ describe('CMS article HTML sanitization', () => {
       .toBe('&lt;img src=x onerror=alert(1)&gt;<br>Hello');
   });
 });
+
+
+it('renders server-produced Markdown HTML through the same browser sanitizer', () => {
+  const output = renderArticleContent({
+    contentFormat: 'MARKDOWN',
+    content: '# Heading',
+    renderedContent: '<h1>Heading</h1><img src=x onerror="alert(1)">',
+  });
+
+  expect(output).toContain('<h1>Heading</h1>');
+  expect(output).not.toMatch(/onerror|alert/i);
+});

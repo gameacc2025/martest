@@ -84,7 +84,7 @@ async function getByPreviewToken(request, reply) {
     return reply.code(404).send(success({ message: 'پیش‌نمایش نامعتبر یا منقضی شده است.' }));
   }
   // Return full article data (including draft content)
-  return reply.send(success(sanitizeArticleForDelivery(article)));
+  return reply.send(success(await sanitizeArticleForDelivery(article)));
 }
 
 module.exports = {

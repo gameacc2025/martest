@@ -174,7 +174,7 @@ async function listPublic({ page = 1, limit = 10, category, tag, type, search, f
     prisma.article.count({ where }),
   ]);
 
-  return { data: data.map(sanitizeArticleForDelivery), meta: { page, limit, total, totalPages: Math.ceil(total / limit) } };
+  return { data: await Promise.all(data.map(sanitizeArticleForDelivery)), meta: { page, limit, total, totalPages: Math.ceil(total / limit) } };
 }
 
 async function getPublicBySlug(slug) {

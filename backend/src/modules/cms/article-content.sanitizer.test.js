@@ -48,11 +48,26 @@ test('plain and Markdown article content are preserved as text for their rendere
   assert.equal(sanitizeArticleContent(null, 'HTML'), null);
 });
 
-test('public and preview projections sanitize legacy stored HTML at delivery time', () => {
+test('public and preview projections sanitize legacy stored HTML at delivery time', async () => {
   const article = { id: 7, contentFormat: 'HTML', content: '<p onmouseover="x">safe<script>x</script></p>' };
-  const delivered = sanitizeArticleForDelivery(article);
+  const delivered = await sanitizeArticleForDelivery(article);
   assert.notEqual(delivered, article);
   assert.equal(delivered.id, 7);
   assert.equal(delivered.content, '<p>safe</p>');
   assert.equal(article.content, '<p onmouseover="x">safe<script>x</script></p>');
+});
+
+test('public Markdown projections render rich formatting and sanitize raw HTML', async () => {
+  const source = '# Article title\n\n**Bold text**\n\n<script>alert(1)</script>';
+  const delivered = await sanitizeArticleForDelivery({
+    id: 8,
+    contentFormat: 'MARKDOWN',
+    content: source,
+  });
+
+  assert.equal(delivered.id, 8);
+  assert.equal(delivered.content, source);
+  assert.match(delivered.renderedContent, /<h1>Article title<\/h1>/);
+  assert.match(delivered.renderedContent, /<strong>Bold text<\/strong>/);
+  assert.doesNotMatch(delivered.renderedContent, /script|alert/i);
 });

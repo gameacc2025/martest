@@ -1,5 +1,7 @@
 const sanitizeHtml = require('sanitize-html');
 
+let markedModulePromise;
+
 const ARTICLE_ALLOWED_TAGS = [
   'a', 'b', 'blockquote', 'br', 'caption', 'code', 'dd', 'del', 'div', 'dl', 'dt',
   'em', 'figcaption', 'figure', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr',
@@ -72,12 +74,25 @@ function sanitizeArticleContent(content, contentFormat = 'HTML') {
   return contentFormat === 'HTML' ? sanitizeArticleHtml(content) : content;
 }
 
-function sanitizeArticleForDelivery(article) {
+async function renderArticleMarkdown(content) {
+  if (typeof content !== 'string' || content.length === 0) return '';
+  markedModulePromise ||= import('marked');
+  const { marked } = await markedModulePromise;
+  const rendered = marked.parse(content, { async: false, gfm: true });
+  if (typeof rendered !== 'string') throw new TypeError('Markdown renderer returned a non-string result.');
+  return sanitizeArticleHtml(rendered);
+}
+
+async function sanitizeArticleForDelivery(article) {
   if (!article || typeof article !== 'object') return article;
-  return {
-    ...article,
-    content: sanitizeArticleContent(article.content, article.contentFormat || 'HTML'),
-  };
+  const delivered = { ...article };
+  const contentFormat = article.contentFormat || 'HTML';
+  if (contentFormat === 'MARKDOWN') {
+    delivered.renderedContent = await renderArticleMarkdown(article.content);
+  } else {
+    delivered.content = sanitizeArticleContent(article.content, contentFormat);
+  }
+  return delivered;
 }
 
 module.exports = {
