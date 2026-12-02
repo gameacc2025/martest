@@ -12,7 +12,7 @@
 - **P1 / OWNER-BLOCKED — Retail returns/cancellation/refunds:** no commercial policy inferred; wait for owner decision on return window, refund responsibility, cancellation penalty and stock disposition.
 - **P2 OPEN — Storefront issue #87:** brand directory, newsletter, testimonials/reviews, catalog requests and comparison.
 - **Verification:** CI [46921090231](https://github.com/actions/runs/46921090231) PASS (85 frontend/shared files; 1,956 backend tests; 18 architecture/session tests; all three builds). PostgreSQL [46921090360](https://github.com/actions/runs/46921090360) PASS. Runtime/Browser [46921090196](https://github.com/actions/runs/46921090196) PASS, including migrations/schema parity, seed idempotency, B2C order/payment/reservation, concurrency, CRM, notification and all-panel browser smoke tests.
-- **Still open:** server-side sanitizer; full route-wide accessibility/contrast/keyboard/zoom audit; owner-local environment; live providers/production; AuditLog retention/legal policy; retail financial/cancellation policy.
+- **Still open:** server-side sanitizer; rich Markdown rendering (currently escaped text-only); full route-wide accessibility/contrast/keyboard/zoom audit; owner-local environment; live providers/production; AuditLog retention/legal policy; retail financial/cancellation policy.
 
 ## 2026-11-29 — WEBSITE-THEME-ALPHA-01 — Repair translucent brand colors
 
