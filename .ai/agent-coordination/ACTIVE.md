@@ -43,7 +43,7 @@ Detailed change history and per-slice evidence: `.ai/WORKLOG.md`. Current execut
 - **P1 FIXED — Banner publish permission:** separate `banners.publish`; Admin role only; API create/update guards; Admin UI gate; route tests.
 - **P1 FIXED — CMS article publish permission:** separate `cms.articles.publish`; create/update/status guards for PUBLISHED/SCHEDULED; revision restore requires publish; ADMIN role only, not Moderator by default.
 - **P1 FIXED — Magazine navigation/preview:** click-through, slug direct links and preview-token route now render fetched content; component regression tests added.
-- **P1 PARTIAL — Stored XSS:** Magazine HTML sink uses DOMParser allowlist sanitizer and safe URL checks; PLAIN/MARKDOWN are escaped text. Backend still stores/returns raw HTML; server-side sanitization and all other consumers remain open.
+- **P1 PARTIAL — Stored XSS:** Magazine HTML sink uses DOMParser allowlist sanitizer and safe URL checks; PLAIN/MARKDOWN are escaped text (rich Markdown rendering remains open). Backend still stores/returns raw HTML; server-side sanitization and all other consumers remain open.
 - **P2 FIXED — Magazine SEO:** metadata, canonical URL and noindex preview behavior added with tests.
 - **P2 FIXED — Campaign rendering:** Home displays active banner image, target URL and CTA; safe external links.
 - **Audit attribution:** banner controller now passes authenticated actor to service mutations.
