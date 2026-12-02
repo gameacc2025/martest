@@ -1,3 +1,12 @@
+## 2026-12-02 — CMS security and Markdown implementation update
+
+- Server-side HTML sanitization is implemented using `sanitize-html@2.18.2` with an article-specific allowlist and safe URL restrictions. It is applied to create, update, revision restore, public list/detail and signed preview delivery, covering legacy stored HTML.
+- Public Markdown articles are now rendered with `marked@18.4.0` and immediately passed through the same server-side HTML sanitizer. The Website consumes the sanitized `renderedContent` projection and sanitizes it again; editor APIs retain the Markdown source.
+- Regression tests cover allowlist behavior, unsafe markup/URL removal, persistence and revision restore, legacy delivery, Markdown formatting and Website rendering.
+- **Status: IMPLEMENTED / VERIFICATION PENDING.** Do not mark PASS until backend tests, frontend tests, all builds, fresh migrations and runtime/browser checks pass on the resulting main SHA.
+
+---
+
 # Remaining Features — Implementation Backlog and Database-First Plan
 
 ## Current owner decision and implementation status — 2026-12-02
