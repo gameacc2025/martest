@@ -31,5 +31,8 @@ describe('Website public product comparison', () => {
     expect(source).toContain('role="status" aria-live="polite"')
     expect(source).toContain('حداکثر سه محصول')
     expect(source).toContain('clearCompare')
+    expect(source).toContain('route.query.category')
+    expect(source).toContain("query: { ...route.query, category: String(categoryId) }")
+    expect(source).toContain('delete query.category')
   })
 })

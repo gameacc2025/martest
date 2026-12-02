@@ -418,6 +418,9 @@ const sortOptions = ref([
 
 onMounted(async () => {
   brandFilter.value = typeof route.query.brand === 'string' ? route.query.brand : ''
+  categoryFilter.value = route.query.category && Number.isInteger(Number(route.query.category)) && Number(route.query.category) > 0
+    ? Number(route.query.category)
+    : null
   await loadCategories()
   await loadBrands()
   await loadProducts()
@@ -446,8 +449,11 @@ const loadBrands = async () => {
   }
 }
 
-watch(() => route.query.brand, (value) => {
-  brandFilter.value = typeof value === 'string' ? value : ''
+watch(() => [route.query.brand, route.query.category], ([brand, category]) => {
+  brandFilter.value = typeof brand === 'string' ? brand : ''
+  categoryFilter.value = category && Number.isInteger(Number(category)) && Number(category) > 0
+    ? Number(category)
+    : null
   currentPage.value = 1
   loadProducts()
 })
@@ -511,9 +517,10 @@ const clearFilters = () => {
   sortOption.value = 'rating_desc'
   brandFilter.value = ''
   currentPage.value = 1
-  if (route.query.brand !== undefined) {
+  if (route.query.brand !== undefined || route.query.category !== undefined) {
     const query = { ...route.query }
     delete query.brand
+    delete query.category
     router.replace({ name: 'products', query })
   } else {
     loadProducts()
@@ -521,9 +528,7 @@ const clearFilters = () => {
 }
 
 const filterByCategory = (categoryId) => {
-  categoryFilter.value = categoryId
-  currentPage.value = 1
-  loadProducts()
+  router.push({ name: 'products', query: { ...route.query, category: String(categoryId) } })
 }
 
 const filterByBrand = (brandId) => {
