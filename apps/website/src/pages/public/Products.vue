@@ -149,13 +149,20 @@
         <div v-else>
           <!-- Grid View -->
           <div v-if="viewMode === 'grid'" class="products-grid products-grid--4">
-            <ProductCard
-              v-for="product in products"
-              :key="product.id"
-              :product="product"
-              @add-to-cart="addToCart"
-              @add-to-wishlist="addToWishlist"
-            />
+            <div v-for="product in products" :key="product.id" class="product-card-compare">
+              <ProductCard
+                :product="product"
+                @add-to-cart="addToCart"
+                @add-to-wishlist="addToWishlist"
+              />
+              <Button
+                :label="isInCompare(product.id) ? 'حذف از مقایسه' : 'افزودن به مقایسه'"
+                icon="pi pi-clone"
+                class="p-button-outlined p-button-sm"
+                :aria-pressed="isInCompare(product.id)"
+                @click="toggleCompare(product)"
+              />
+            </div>
           </div>
 
           <!-- List View -->
@@ -199,6 +206,14 @@
                           />
                           <Button
                             type="button"
+                            :label="isInCompare(product.id) ? 'حذف از مقایسه' : 'مقایسه'"
+                            icon="pi pi-clone"
+                            class="p-button-outlined p-button-sm w-full"
+                            :aria-pressed="isInCompare(product.id)"
+                            @click="toggleCompare(product)"
+                          />
+                          <Button
+                            type="button"
                             icon="pi pi-heart"
                             class="p-button-text p-button-sm w-full"
                             :aria-label="isInWishlist(product.id) ? 'حذف از علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها'"
@@ -225,6 +240,30 @@
           />
         </div>
       </div>
+
+      <div v-if="compareItems.length" class="compare-toolbar" role="region" aria-label="مقایسه محصولات">
+        <span aria-live="polite">{{ compareItems.length.toLocaleString('fa-IR') }} محصول برای مقایسه انتخاب شده</span>
+        <span class="compare-toolbar-actions">
+          <Button label="مقایسه" icon="pi pi-clone" :disabled="compareItems.length < 2" @click="compareDialogVisible = true" />
+          <Button label="پاک کردن" class="p-button-text" @click="clearCompare" />
+        </span>
+      </div>
+      <p v-if="compareError" class="compare-error" role="status" aria-live="polite">{{ compareError }}</p>
+      <Dialog v-model:visible="compareDialogVisible" modal header="مقایسه محصولات" :style="{ width: 'min(92vw, 960px)' }">
+        <div class="compare-table-wrap">
+          <table class="compare-table">
+            <thead><tr><th scope="col">ویژگی</th><th v-for="product in compareItems" :key="product.id" scope="col">{{ compareTitle(product) }}</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">برند</th><td v-for="product in compareItems" :key="product.id">{{ product.brand || '—' }}</td></tr>
+              <tr><th scope="row">شناسه کالا</th><td v-for="product in compareItems" :key="product.id">{{ product.sku || product.catalogCode || '—' }}</td></tr>
+              <tr><th scope="row">دسته‌بندی</th><td v-for="product in compareItems" :key="product.id">{{ product.category?.nameFa || product.category?.name || '—' }}</td></tr>
+              <tr><th scope="row">قیمت اعلام‌شده</th><td v-for="product in compareItems" :key="product.id">{{ product.price != null ? formatPrice(product.price) : 'قیمت با استعلام' }}</td></tr>
+              <tr><th scope="row">روش خرید</th><td v-for="product in compareItems" :key="product.id">{{ product.retailEnabled ? 'خرید خرده‌فروشی' : 'استعلام سازمانی' }}</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="compare-disclaimer">مقایسه فقط از اطلاعات عمومی محصولات بارگذاری‌شده در همین صفحه ساخته می‌شود و در حساب کاربری ذخیره نمی‌شود.</p>
+      </Dialog>
 
       <!-- Categories -->
       <div class="products-section">
@@ -297,6 +336,7 @@ import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import Paginator from 'primevue/paginator'
 import Rating from 'primevue/rating'
+import Dialog from 'primevue/dialog'
 import ProductCard from '@telecom/shared-ui/components/products/ProductCard.vue'
 
 const router = useRouter()
@@ -319,9 +359,37 @@ const viewMode = ref('grid')
 const searchQuery = ref('')
 const categoryFilter = ref(null)
 const brandFilter = ref('')
+const compareItems = ref([])
+const compareDialogVisible = ref(false)
+const compareError = ref('')
 const priceFilter = ref('all')
 const stockFilter = ref(null)
 const sortOption = ref('rating_desc')
+
+function compareTitle(product) {
+  return product?.title || product?.name || 'محصول بدون عنوان'
+}
+function isInCompare(productId) {
+  return compareItems.value.some((item) => String(item.id) === String(productId))
+}
+function toggleCompare(product) {
+  compareError.value = ''
+  if (isInCompare(product.id)) {
+    compareItems.value = compareItems.value.filter((item) => String(item.id) !== String(product.id))
+    return
+  }
+  if (compareItems.value.length >= 3) {
+    compareError.value = 'حداکثر سه محصول را می‌توانید هم‌زمان مقایسه کنید.'
+    return
+  }
+  // Keep only the already-loaded public product projection; no persistence or extra API request.
+  compareItems.value = [...compareItems.value, product]
+}
+function clearCompare() {
+  compareItems.value = []
+  compareError.value = ''
+  compareDialogVisible.value = false
+}
 
 const home = ref({
   icon: 'pi pi-home',
@@ -633,4 +701,15 @@ const isInWishlist = (productId) => {
 }
 @media (max-width: 520px) { .products-grid--4, .products-grid--5 { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 210px)); gap: 8px; } }
 
+</style>
+<style scoped>
+.product-card-compare{display:flex;flex-direction:column;gap:.5rem;min-width:0}
+.compare-toolbar{position:sticky;bottom:12px;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:18px 0;padding:12px 16px;border:1px solid var(--ds-border);border-radius:14px;background:var(--ds-card-bg);box-shadow:var(--ds-shadow-md)}
+.compare-toolbar-actions{display:flex;gap:8px;align-items:center}
+.compare-error{color:var(--ds-status-danger-fg);font-size:13px}
+.compare-table-wrap{max-width:100%;overflow-x:auto}
+.compare-table{width:100%;border-collapse:collapse;min-width:520px}
+.compare-table th,.compare-table td{padding:12px;border:1px solid var(--ds-border);text-align:start;vertical-align:top}
+.compare-table thead th,.compare-table tbody th{background:var(--ds-surface-secondary);font-weight:700}
+.compare-disclaimer{margin-top:12px;color:var(--ds-text-secondary);font-size:12px}
 </style>
