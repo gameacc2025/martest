@@ -1,19 +1,22 @@
 # Remaining Features — Implementation Backlog and Database-First Plan
 
-## Current owner decision and implementation status — 2026-11-26
+## Current owner decision and implementation status — 2026-12-02
 
 > **AD-4 is superseded:** B2C Retail, Cart, Checkout, Orders and Wishlist operate in parallel with B2B Inquiry/RFQ. AD-1 through AD-3 remain in force. This section is authoritative over older snapshots below.
 
-- **Latest fully verified code SHA:** 1c6bd48dcec14bef4c3099ec4c2736a542cfd577.
-- **CI PASS:** [45765344378](https://github.com/gameacc2025/martest/actions/runs/45765344378) — 1,934 backend tests, 468 frontend/shared tests across 80 files, 18 architecture/session tests and all three app builds.
-- **Fresh PostgreSQL migration PASS:** [45765344384](https://github.com/gameacc2025/martest/actions/runs/45765344384) — 19 migrations; 101 Prisma models / 102 PostgreSQL tables; schema parity PASS.
-- **Runtime PASS:** [45765344399](https://github.com/gameacc2025/martest/actions/runs/45765344399) — services healthy; all seeds twice; retail catalog/checkout/order/payment/reservation; Price Tier and inventory concurrency; notification idempotency; CRM concurrent conversion/merge and rollback probe; AD-1/AD-3 grants; 11/11 Playwright including CRM, B2C+B2B RFQ and Support tenant/privacy acceptance; teardown.
-- **B2C/B2B coexistence:** CUSTOMER cart/address/checkout/order history/sandbox payment and B2B product discovery/Inquiry/RFQ remain active together. Order placement is still fail-closed unless approved shipping/tax/commission and sandbox settings are supplied; no live provider or charge is connected.
-- **CRM acceptance:** Admin workspace uses real API; lead conversion/merge, account/contact, opportunities, tasks, activities and notes have service/route/UI acceptance. PostgreSQL verifies concurrent conversion idempotency, one Account/primary Contact, merge CAS/child transfer and rollback on forced audit failure. Central merge AuditLog excludes free-form reason text.
-- **Support acceptance:** Website/Company/Admin shared ticket desk uses real APIs; tenant-scoped pagination/search/status filters, internal-note privacy and CUSTOMER/COMPANY isolation are browser-tested. Attachment and SLA service/route/component tests remain in CI.
-- **Remaining B2C work:** returns/refunds/cancellation policy, expanded Admin exception/returns queue, signed live-provider webhook/reconciliation and Company stock adjustments after ownership approval. Persistent wishlist remains deferred; local wishlist is active.
-- **Still owner/policy-gated:** shipping method/price, tax jurisdiction/base/rate, commission and seller-net/settlement formula, returns/refunds, currency confirmation, SLA business calendar/holidays, AuditLog retention/legal policy, provider credentials and live-charge authorization. Do not invent values or execute live money movement.
-- **Other remaining work:** Dashboard F2 date/timezone/filter/tenant/KPI reconciliation; F3–F5 route-wide accessibility/contrast/zoom/reduced-motion/keyboard audits; exhaustive Product nested-resource IDOR and remaining CMS/Auth/AuditLog edge cases; owner-local Windows/Docker/PostgreSQL and production/provider verification.
+- **Latest fully verified code SHA:** `e9762d73d2358e9343ad0c50ae724b2c8ea1e338` on existing `main`.
+- **CI PASS:** [46921090231](https://github.com/actions/runs/46921090231) — 85 frontend/shared test files, 1,956 backend tests, 18 architecture/session tests and all three app builds.
+- **Fresh PostgreSQL PASS:** [46921090360](https://github.com/actions/runs/46921090360) — fresh migration validation and Prisma model/table parity.
+- **Runtime + Browser PASS:** [46921090196](https://github.com/actions/runs/46921090196) — service health, migrations/schema parity, seeds twice/idempotency, B2C catalog/checkout/order/payment/reservation, concurrency, notifications, CRM, AD-1/AD-3 role grants, browser smoke tests across all panels/API proxies and teardown.
+- **P1 — CMS publishing:** dedicated `cms.articles.publish` now gates immediate/scheduled publication and revision restore; ADMIN only receives it by default.
+- **P1 — Banner publishing:** dedicated `banners.publish` gates create/update publication; ADMIN only receives it by default. Banner audit actor is forwarded from the controller.
+- **P1 — Magazine:** article navigation, direct slug, preview-token rendering, safe HTML sink, and SEO metadata are implemented with regression tests. **Stored XSS remains PARTIAL:** Website sink is sanitized, but backend still persists/returns raw HTML; server-side sanitization and audit of other consumers remain open.
+- **P2 — Campaigns:** Home renders active banner image, target URL and CTA label.
+- **B2C/B2B coexistence:** CUSTOMER cart/address/checkout/order history/sandbox payment and B2B product discovery/Inquiry/RFQ remain active together. Production checkout/payment and financial lifecycle remain fail-closed pending owner-approved shipping/tax/commission/policy.
+- **Remaining B2C work:** cancellation/returns/refunds, seller-net/settlement and provider webhook/reconciliation remain owner/policy-gated. No commercial values were invented.
+- **Storefront issue #87:** brand directory, newsletter, testimonials/reviews, catalog PDF requests and product comparison remain open; no live data or provider integrations are fabricated.
+- **Accessibility and dashboard:** F2 date/timezone/performance SLO still needs owner-approved semantics; F3–F5 route-wide contrast, keyboard, zoom/reflow and visual verification remain partial.
+- **Other release gates:** AuditLog retention/legal policy, owner-local Windows/Docker/shared DB, SMTP/Twilio credentials, production deployment and live payment authorization remain NOT VERIFIED / owner-gated.
 
 ---
 
