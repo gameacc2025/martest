@@ -12,12 +12,11 @@ let stopping = false;
 let lastProcessedTicketId = 0;
 
 async function checkAndEscalateTickets() {
-  const now = new Date();
   let escalated = 0;
   let warned = 0;
   let breached = 0;
 
-  // Find tickets with active SLA deadlines that are approaching or breached
+  // Scan active tickets; getSlaDetails derives policy deadlines and the at-risk window.
   const baseWhere = {
     status: { in: ['OPEN', 'IN_PROGRESS', 'WAITING_CUSTOMER', 'WAITING_COMPANY'] },
   };
@@ -90,7 +89,7 @@ async function escalateTicket(prismaClient, ticket, escalationType, slaDetails) 
     },
   });
 
-  if (recentEvent) return; // Already escalated recently
+  if (recentEvent) return false; // Already escalated recently
 
   // Record escalation event
   await prismaClient.supportEvent.create({
