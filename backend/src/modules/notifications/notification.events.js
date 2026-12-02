@@ -20,10 +20,10 @@
 //              dispatched by existing modules (products) the templates
 //              reproduce the EXACT strings those call sites used before.
 //
-// ORDER_* events are reserved: retail-order data models exist, but active
-// B2C routes and cart/checkout/order UI are disabled by AD-4. Keep these keys
-// as the agreed contract for a future approved commerce phase; do not invent
-// alternative event names (see docs/NOTIFICATIONS.md).
+// ORDER_* events belong to the active B2C sandbox order lifecycle approved
+// under Workstream H. Live charges, refunds, payouts and provider callbacks
+// remain gated by explicit owner/provider approval. Keep these stable event
+// keys aligned with the existing order lifecycle (see docs/NOTIFICATIONS.md).
 // =============================================================
 
 // =============================================================
@@ -202,6 +202,9 @@ const EVENT_CATALOG = {
     }),
   },
 
+  // Catalog contract only: there is currently no admin broadcast route/caller.
+  // Do not expose this event until audience selection, permission checks,
+  // deduplication, rate limits and a central AuditLog producer are implemented.
   // Admin-created announcement sent to an explicitly selected audience.
   ADMIN_ANNOUNCEMENT: {
     key: 'ADMIN_ANNOUNCEMENT',
