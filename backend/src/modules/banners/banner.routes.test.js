@@ -40,7 +40,7 @@ async function buildApp() {
   await app.ready();
   return app;
 }
-const header = (accessType, permissions = []) => ({ 'x-test-user': JSON.stringify({ accessType, permissions, roles: [] }) });
+const header = (accessType, permissions = []) => ({ 'x-test-user': JSON.stringify({ id: 7, accessType, permissions, roles: [] }) });
 
 test('public active banners do not require authentication', async () => {
   const app = await buildApp();
@@ -84,6 +84,20 @@ test('staff with banners.create can create a valid banner', async () => {
   const response = await app.inject({ method: 'POST', url: '/api/v1/banners/manage', headers: header('STAFF', ['banners.create']), payload: { title: 'جشنواره', imageUrl: '/uploads/banners/test.webp' } });
   assert.equal(response.statusCode, 201);
   assert.ok(calls.create);
+  assert.equal(calls.create[1].id, 7);
+  await app.close();
+});
+
+test('banner updates forward the authenticated actor to the audit service', async () => {
+  const app = await buildApp();
+  const response = await app.inject({
+    method: 'PATCH',
+    url: '/api/v1/banners/manage/1',
+    headers: header('STAFF', ['banners.update']),
+    payload: { title: 'Updated banner' },
+  });
+  assert.equal(response.statusCode, 200);
+  assert.equal(calls.update[2].id, 7);
   await app.close();
 });
 
