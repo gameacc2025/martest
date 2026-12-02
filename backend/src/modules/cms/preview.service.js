@@ -43,10 +43,37 @@ async function validatePreviewToken(token) {
   return prisma.$transaction(async (tx) => {
     const record = await tx.cmsPreviewToken.findUnique({
       where: { token },
-      include: { article: true },
+      include: {
+        article: {
+          select: {
+            id: true,
+            slug: true,
+            title: true,
+            excerpt: true,
+            content: true,
+            contentFormat: true,
+            type: true,
+            status: true,
+            isActive: true,
+            coverImageKey: true,
+            publishedAt: true,
+            metaTitle: true,
+            metaDescription: true,
+            canonicalUrl: true,
+            isIndexable: true,
+            author: { select: { id: true, profile: { select: { firstName: true, lastName: true, avatar: true } } } },
+            categories: {
+              where: { category: { isActive: true } },
+              select: { category: { select: { id: true, slug: true, name: true } } },
+            },
+            tags: { select: { tag: { select: { id: true, slug: true, name: true } } } },
+          },
+        },
+      },
     });
 
-    if (!record || record.consumedAt || record.expiresAt < new Date()) return null;
+    if (!record || !record.article || record.article.status === 'ARCHIVED' || record.article.isActive === false
+      || record.consumedAt || record.expiresAt < new Date()) return null;
 
     const consumedAt = new Date();
     const claimed = await tx.cmsPreviewToken.updateMany({
@@ -66,7 +93,8 @@ async function validatePreviewToken(token) {
       metadata: { articleId: record.articleId, consumedAt: consumedAt.toISOString() },
     });
 
-    return record.article;
+    const { isActive, ...previewArticle } = record.article;
+    return previewArticle;
   });
 }
 
