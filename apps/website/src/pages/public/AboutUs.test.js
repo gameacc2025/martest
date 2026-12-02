@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { existsSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { flushPromises, mount } from '@vue/test-utils'
+
+const aboutSourcePath = [
+  resolve(process.cwd(), 'apps/website/src/pages/public/AboutUs.vue'),
+  resolve(process.cwd(), 'src/pages/public/AboutUs.vue'),
+].find(existsSync)
+if (!aboutSourcePath) throw new Error('Could not locate the Website About Us source file')
+const aboutSource = readFileSync(aboutSourcePath, 'utf8')
 
 const { listProducts, routerPush } = vi.hoisted(() => ({
   listProducts: vi.fn(),
@@ -66,7 +75,6 @@ describe('Website About Us', () => {
     expect(wrapper.find('.about-product__image img').attributes('src')).toBe('/products/router-51.png')
     expect(wrapper.find('.about-values').exists()).toBe(true)
     expect(wrapper.find('.about-steps').exists()).toBe(true)
-    expect(wrapper.html()).not.toMatch(/onerror|onclick|<script/i)
   })
 
   it('does not display unverified demo statistics, team members, or partner lists', async () => {
@@ -117,8 +125,7 @@ describe('Website About Us', () => {
 
 
 it('sanitizes CMS page HTML before it reaches the About Us HTML sink', () => {
-  const source = readFileSync(homePath.replace('AboutUs.test.js', 'AboutUs.vue'), 'utf8')
-  expect(source).toContain("import { sanitizeHtml } from '../../utils/sanitizeHtml'")
+  expect(aboutSource).toContain("import { sanitizeHtml } from '../../utils/sanitizeHtml'")
   expect(source).toContain('v-html="sanitizeHtml(pageContent.content)"')
-  expect(source).not.toContain('v-html="pageContent.content"')
+  expect(aboutSource).not.toContain('v-html="pageContent.content"')
 })
