@@ -1,3 +1,13 @@
+## 2026-12-02 — CMS preview hardening
+
+- Preview-token lookup now selects only the article fields needed by the preview page; internal author/publisher user IDs and scheduling/audit metadata are no longer exposed by the bearer-token endpoint.
+- Archived or inactive articles cannot be fetched with an outstanding preview token.
+- Preview responses, including invalid-token responses, send `Cache-Control: no-store, private, max-age=0` and `Pragma: no-cache`.
+- Regression tests cover minimal projection, archived/inactive rejection, sanitization and cache headers.
+- Code commit: `aacbe3da7061d18ac2e393c5d109dc79b231401d`. Verification remains pending on the current main SHA.
+
+---
+
 ## 2026-12-02 — CMS tag slug correction
 
 - Fixed `ArticleTag` slug generation to preserve Persian/Arabic letters using Unicode letter/number categories, normalize NFKC and whitespace, provide a safe fallback, and enforce the database's 120-character slug limit including collision suffixes.
