@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, reactive } from 'vue'
 import { useCmsStore } from '../../stores/cms'
 import { renderArticleContent } from '../../utils/sanitizeHtml'
 import { contactApi } from '@telecom/api-client'
