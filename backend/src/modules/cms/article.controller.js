@@ -78,6 +78,9 @@ async function generatePreviewToken(request, reply) {
 }
 
 async function getByPreviewToken(request, reply) {
+  // Preview URLs are bearer credentials; never let browsers or shared proxies cache draft content.
+  reply.header('Cache-Control', 'no-store, private, max-age=0');
+  reply.header('Pragma', 'no-cache');
   const { token } = request.params;
   const article = await previewService.validatePreviewToken(token);
   if (!article) {
