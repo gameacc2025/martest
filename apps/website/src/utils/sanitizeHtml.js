@@ -25,10 +25,13 @@ function escapeHtml(value) {
 }
 
 function isSafeUrl(value, attribute) {
+  // Browsers normalize backslashes as slashes for special URL schemes. Reject
+  // them before classifying relative URLs to prevent //host bypasses such as /\\evil.example.
   const url = String(value || '').trim().replace(/[\u0000-\u0020\u007f]+/g, '');
-  if (!url) return false;
+  if (!url || url.includes('\\')) return false;
   if (attribute === 'href' && url.startsWith('#')) return true;
-  if (/^(?:\/|\.\/|\.\.\/)(?!\/)/.test(url)) return true;
+  if (url.startsWith('//')) return false;
+  if (url.startsWith('/') || url.startsWith('./') || url.startsWith('../')) return true;
   try {
     const parsed = new URL(url);
     if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return true;
@@ -37,7 +40,6 @@ function isSafeUrl(value, attribute) {
     return false;
   }
 }
-
 function sanitizeElement(element) {
   for (const child of [...element.children]) sanitizeElement(child);
 
