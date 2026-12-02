@@ -14,7 +14,7 @@ describe('Website homepage — Telecom Market.html exact composition', () => {
   it('keeps live campaign, product and category sources connected', () => {
     expect(source).toContain("bannersApi.listActive('HOME_HERO')")
     expect(source).toContain('activeBanner.imageUrl')
-    expect(source).toContain('activeBanner.targetUrl')
+    expect(source).toContain('activeBanner?.targetUrl')
     expect(source).toContain('activeBanner.ctaLabel')
     expect(source).toContain('rel="noopener noreferrer"')
     expect(source).toContain('productsApi.list(params)')
