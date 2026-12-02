@@ -11,7 +11,7 @@ const source = readFileSync(sourcePath, 'utf8')
 
 describe('Website Contact Us CMS content', () => {
   it('sanitizes CMS HTML before rendering it', () => {
-    expect(source).toContain(\"import { renderArticleContent } from '../../utils/sanitizeHtml'\")
+    expect(source).toContain("import { renderArticleContent } from '../../utils/sanitizeHtml'")
     expect(source).toContain('v-html="renderArticleContent(pageContent)"')
     expect(source).not.toContain('v-html="pageContent.content"')
   })
