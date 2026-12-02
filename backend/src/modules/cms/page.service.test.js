@@ -19,8 +19,8 @@ let auditError = null;
 
 const mockPrisma = {
   page: {
-    findMany: async (args) => [{ ...existingPage }],
-    findFirst: async (args) => ({ ...existingPage }),
+    findMany: async () => [{ ...existingPage }],
+    findFirst: async () => ({ ...existingPage }),
     findUnique: async (args) => {
       calls.findUnique.push(args);
       return { ...existingPage };

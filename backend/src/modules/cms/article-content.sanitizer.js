@@ -49,14 +49,14 @@ const ARTICLE_SANITIZER_OPTIONS = {
   allowProtocolRelative: false,
   nonTextTags: ARTICLE_DROP_CONTENT_TAGS,
   transformTags: {
-    a: (tagName, attributes) => {
+    a: (_tagName, attributes) => {
       const next = { ...attributes };
       next.href = sanitizeUrlAttribute('href', next.href);
       if (next.href === undefined) delete next.href;
       if (next.target === '_blank') next.rel = 'noopener noreferrer';
       return { tagName: 'a', attribs: next };
     },
-    img: (tagName, attributes) => {
+    img: (_tagName, attributes) => {
       const next = { ...attributes };
       next.src = sanitizeUrlAttribute('src', next.src);
       if (next.src === undefined) delete next.src;

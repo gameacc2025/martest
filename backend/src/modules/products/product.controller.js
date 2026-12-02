@@ -15,7 +15,7 @@ async function list(request, reply) {
   return reply.send(buildPaginatedResponse(items, total, page, limit));
 }
 
-async function listBrands(request, reply) {
+async function listBrands(_request, reply) {
   const brands = await svc.listPublicBrands();
   return reply.send(success(brands));
 }
