@@ -29,7 +29,10 @@ const prisma = {
     },
   },
   supportTicket: {
-    findMany: async () => pendingTickets,
+    findMany: async (args) => {
+      const afterId = args?.where?.id?.gt || 0;
+      return pendingTickets.filter((item) => item.id > afterId);
+    },
   },
   $disconnect: async () => {},
 };
@@ -153,4 +156,52 @@ test('SLA escalation fails closed when neither the ticket nor queue has an eligi
   queueAssignments = [];
   await worker.escalateTicket(prisma, { ...ticket, assignedUserId: null }, 'FIRST_RESPONSE_BREACHED', {});
   assert.equal(calls.notifications.length, 0);
+});
+
+
+test('worker scans future deadlines and emits an at-risk warning before breach', async () => {
+  reset();
+  pendingTickets = [{
+    ...ticket,
+    id: 52,
+    firstRespondedAt: null,
+    resolvedAt: null,
+    closedAt: null,
+    firstResponseDueAt: new Date(Date.now() + 5 * 60_000),
+    resolveDueAt: new Date(Date.now() + 60 * 60_000),
+  }];
+  currentSlaDetails = {
+    firstResponse: { isBreached: false, isAtRisk: true },
+    resolution: { isBreached: false, isAtRisk: false },
+  };
+
+  const result = await worker.checkAndEscalateTickets();
+  assert.deepEqual(result, { escalated: 0, warned: 1, breached: 0 });
+  assert.equal(calls.notifications.length, 1);
+  assert.equal(calls.notifications[0][0], 'SUPPORT_SLA_WARNING');
+  assert.deepEqual(calls.notifications[0][1], [10, 20, 30]);
+  pendingTickets = [];
+  currentSlaDetails = null;
+});
+
+test('worker reports newly created escalations separately from repeated breach observations', async () => {
+  reset();
+  pendingTickets = [{
+    ...ticket,
+    id: 53,
+    firstRespondedAt: null,
+    resolvedAt: null,
+    closedAt: null,
+    firstResponseDueAt: new Date(Date.now() - 60_000),
+    resolveDueAt: new Date(Date.now() + 60 * 60_000),
+  }];
+  currentSlaDetails = {
+    firstResponse: { isBreached: true, isAtRisk: false },
+    resolution: { isBreached: false, isAtRisk: false },
+  };
+
+  const result = await worker.checkAndEscalateTickets();
+  assert.deepEqual(result, { escalated: 1, warned: 0, breached: 1 });
+  pendingTickets = [];
+  currentSlaDetails = null;
 });

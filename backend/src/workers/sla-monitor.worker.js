@@ -8,6 +8,8 @@ const supportService = require('../modules/support/support.service');
 const intervalMs = Math.max(60000, Number(process.env.SLA_WORKER_INTERVAL_MS) || 300000); // Default 5 minutes
 const batchSize = Math.min(500, Math.max(1, Number(process.env.SLA_WORKER_BATCH_SIZE) || 100));
 let stopping = false;
+// Process every active ticket over successive batches so future at-risk deadlines are not starved.
+let lastProcessedTicketId = 0;
 
 async function checkAndEscalateTickets() {
   const now = new Date();
@@ -16,14 +18,12 @@ async function checkAndEscalateTickets() {
   let breached = 0;
 
   // Find tickets with active SLA deadlines that are approaching or breached
-  const tickets = await prisma.supportTicket.findMany({
-    where: {
-      status: { in: ['OPEN', 'IN_PROGRESS', 'WAITING_CUSTOMER', 'WAITING_COMPANY'] },
-      OR: [
-        { firstResponseDueAt: { lte: now } },
-        { resolveDueAt: { lte: now } },
-      ],
-    },
+  const baseWhere = {
+    status: { in: ['OPEN', 'IN_PROGRESS', 'WAITING_CUSTOMER', 'WAITING_COMPANY'] },
+  };
+  const fetchBatch = (afterId) => prisma.supportTicket.findMany({
+    where: afterId ? { ...baseWhere, id: { gt: afterId } } : baseWhere,
+    orderBy: { id: 'asc' },
     include: {
       category: { include: { slaPolicies: { where: { isActive: true } } } },
       assignedUser: { select: { id: true, email: true } },
@@ -33,6 +33,14 @@ async function checkAndEscalateTickets() {
     },
     take: batchSize,
   });
+  // Scan all active tickets, not only already-overdue rows: otherwise the
+  // at-risk warning branch can never run while a deadline is still in future.
+  let tickets = await fetchBatch(lastProcessedTicketId);
+  if (tickets.length === 0 && lastProcessedTicketId > 0) {
+    lastProcessedTicketId = 0;
+    tickets = await fetchBatch(0);
+  }
+  if (tickets.length > 0) lastProcessedTicketId = tickets[tickets.length - 1].id;
 
   for (const ticket of tickets) {
     try {
@@ -45,12 +53,11 @@ async function checkAndEscalateTickets() {
       if (!ticket.firstRespondedAt) {
         if (firstResponse.isBreached) {
           // First response SLA breached - escalate
-          await escalateTicket(prisma, ticket, 'FIRST_RESPONSE_BREACHED', slaDetails);
+          if (await escalateTicket(prisma, ticket, 'FIRST_RESPONSE_BREACHED', slaDetails)) escalated++;
           breached++;
         } else if (firstResponse.isAtRisk) {
           // First response SLA at risk - warn
-          await warnTicketStakeholders(prisma, ticket, 'FIRST_RESPONSE_AT_RISK', firstResponse);
-          warned++;
+          if (await warnTicketStakeholders(prisma, ticket, 'FIRST_RESPONSE_AT_RISK', firstResponse)) warned++;
         }
       }
 
@@ -58,12 +65,11 @@ async function checkAndEscalateTickets() {
       if (!ticket.resolvedAt && !ticket.closedAt) {
         if (resolution.isBreached) {
           // Resolution SLA breached - escalate
-          await escalateTicket(prisma, ticket, 'RESOLUTION_BREACHED', slaDetails);
+          if (await escalateTicket(prisma, ticket, 'RESOLUTION_BREACHED', slaDetails)) escalated++;
           breached++;
         } else if (resolution.isAtRisk) {
           // Resolution SLA at risk - warn
-          await warnTicketStakeholders(prisma, ticket, 'RESOLUTION_AT_RISK', resolution);
-          warned++;
+          if (await warnTicketStakeholders(prisma, ticket, 'RESOLUTION_AT_RISK', resolution)) warned++;
         }
       }
     } catch (error) {
@@ -154,6 +160,7 @@ async function escalateTicket(prismaClient, ticket, escalationType, slaDetails) 
       dedupeKey: (uid) => `sla-escalated:${ticket.id}:${escalationType}-${uid}`,
     });
   }
+  return true;
 }
 
 async function warnTicketStakeholders(prismaClient, ticket, warningType, slaInfo) {
@@ -166,7 +173,7 @@ async function warnTicketStakeholders(prismaClient, ticket, warningType, slaInfo
     },
   });
 
-  if (recentEvent) return;
+  if (recentEvent) return false;
 
   // Record warning event
   await prismaClient.supportEvent.create({
@@ -225,12 +232,13 @@ async function warnTicketStakeholders(prismaClient, ticket, warningType, slaInfo
       dedupeKey: (uid) => `sla-warning:${ticket.id}:${warningType}-${uid}`,
     });
   }
+  return true;
 }
 
 async function runOnce() {
   try {
     const result = await checkAndEscalateTickets();
-    const total = result.escalated + result.warned + result.breached;
+    const total = result.escalated + result.warned;
     if (total > 0) {
       console.log('[sla-monitor] batch completed', JSON.stringify(result));
     }
