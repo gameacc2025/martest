@@ -1,3 +1,14 @@
+## 2026-12-02 — CMS stored-XSS and Markdown delivery hardening
+
+- **Implementation commits on existing main:** `6692de066e4b377e28e682f67f5106bfb2caa837`, `a2f9050b000df5c6041a70debb807590d86f26c7`, and `b89521ccb0006a1e5a9ed66d01f2e84f49e330f4`.
+- **Implemented:** backend HTML allowlist sanitizer; URL restrictions; sanitization on create/update/revision restore and legacy public/preview delivery; safe Markdown rendering via Marked 18.4.0 followed by the same sanitizer; Website renders only the sanitized `renderedContent` projection and sanitizes it again. Admin/editor APIs retain original Markdown source.
+- **Tests added:** HTML allowlist and dangerous element/attribute removal, URL/backslash bypass rejection, safe new-tab links, create/update/revision restore, legacy public/preview projection, Markdown heading/emphasis and embedded HTML, and Website rendered-content sanitization.
+- **Verification:** NOT RUN for these commits. The previous pre-change SHA `0dc5610d0003ac364e129f6c748ffe49bba11432` passed CI, fresh migrations and Runtime/Playwright; those results do not validate these new commits. The GitHub connection cannot execute tests or dispatch workflows. Keep this slice IN PROGRESS until local checks pass.
+- **Required checks:** `npm ci --prefix backend`; `npm --prefix backend test`; `pnpm install --frozen-lockfile`; `pnpm test`; `pnpm build`; Docker/runtime/browser validation.
+- **Next priority:** CMS category/public-cache edge cases and remaining tenant/IDOR review; AuditLog; Support/Notification; Storefront issue #87; F3–F5 accessibility. Keep legal/owner/provider-dependent policies gated.
+
+---
+
 # Agent Coordination — Active Board
 
 ## Active task
