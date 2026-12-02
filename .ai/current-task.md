@@ -1,3 +1,13 @@
+## 2026-12-02 — CMS server-side article HTML sanitization — IN PROGRESS
+
+- **Code commits on existing main:** `6692de066e4b377e28e682f67f5106bfb2caa837` (sanitizer implementation and dependency/lock update), followed by `a2f9050b000df5c6041a70debb807590d86f26c7` (URL and markup regression test corrections).
+- **Implemented:** `sanitize-html@2.18.2` is pinned in backend package metadata and lockfile; HTML is sanitized before article create/update and revision restore; public list/detail and preview responses sanitize legacy stored HTML at delivery; allowed editorial tags/attributes are retained while scripts, embedded documents, SVG/MathML, event attributes and unsafe URLs are removed. PLAIN/MARKDOWN payloads are preserved as text for their dedicated renderers.
+- **Regression tests added:** formatting preservation, script/event removal, embedded content removal, unsafe/protocol-relative/backslash URL rejection, target=_blank rel protection, non-HTML preservation, legacy public/preview projection sanitization, and create/update/revision-restore persistence.
+- **Verification:** pending CI on the exact new code SHA. Do not mark this slice PASS until backend tests, all frontend tests/builds, fresh PostgreSQL migrations and Docker/browser runtime validation complete.
+- **Next priority after verification:** implement safe rich Markdown rendering; then continue storefront issue #87 and the remaining route-wide accessibility audit. Owner/legal/provider-gated returns/refunds, AuditLog retention, live delivery/payment and production remain blocked; do not invent policy or credentials.
+
+---
+
 # PROJECT-WIDE-AUDIT-AND-REPAIR-2026-11-19
 
 ## 2026-12-02 — Current execution state — CMS, banners and storefront
