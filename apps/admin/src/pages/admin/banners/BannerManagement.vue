@@ -45,7 +45,7 @@
           <div class="banner-form__field"><label for="banner-target">لینک مقصد</label><InputText id="banner-target" v-model="form.targetUrl" placeholder="/products یا https://…" /></div>
           <div class="banner-form__field"><label for="banner-cta">متن دکمه</label><InputText id="banner-cta" v-model="form.ctaLabel" maxlength="40" placeholder="مشاهده جشنواره" /></div>
           <div class="banner-form__field"><label for="banner-order">اولویت نمایش</label><InputNumber id="banner-order" v-model="form.sortOrder" :min="0" :max="100000" /></div>
-          <div class="banner-form__field"><label for="banner-status">وضعیت انتشار</label><Select id="banner-status" v-model="form.status" :options="statusOptions" option-label="label" option-value="value" /></div>
+          <div class="banner-form__field"><label for="banner-status">وضعیت انتشار</label><Select v-if="canPublish" id="banner-status" v-model="form.status" :options="statusOptions" option-label="label" option-value="value" /><InputText v-else id="banner-status" :model-value="statusLabel(form.status)" disabled /></div>
           <div class="banner-form__field"><label for="banner-start">شروع نمایش</label><InputText id="banner-start" v-model="form.startsAt" type="datetime-local" /></div>
           <div class="banner-form__field"><label for="banner-end">پایان نمایش</label><InputText id="banner-end" v-model="form.endsAt" type="datetime-local" /></div>
         </div>
@@ -67,6 +67,7 @@ const toast = useToast()
 const authStore = useAuthStore()
 const canCreate = authStore.hasPermission('banners.create')
 const canUpdate = authStore.hasPermission('banners.update')
+const canPublish = authStore.hasPermission('banners.publish')
 const canDelete = authStore.hasPermission('banners.delete')
 const canUpload = authStore.hasPermission('media.upload')
 const items = ref([])
@@ -140,6 +141,7 @@ async function save() {
   }
   saving.value = true
   const payload = { ...form.value, startsAt: normalizeDate(form.value.startsAt), endsAt: normalizeDate(form.value.endsAt) }
+  if (!canPublish) delete payload.status
   try {
     if (editingId.value) await bannersApi.update(editingId.value, payload)
     else await bannersApi.create(payload)
