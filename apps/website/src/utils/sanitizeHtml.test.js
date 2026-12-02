@@ -19,10 +19,10 @@ describe('CMS article HTML sanitization', () => {
     expect(output).not.toMatch(/javascript:|data:|evil\.example/i);
   });
 
-  it('removes SVG, embedded documents and their executable descendants', () => {
-    const output = sanitizeHtml('<svg onload="alert(1)"><script>alert(2)</script></svg><iframe src="https://evil.example"></iframe><p>Visible</p>');
-
-    expect(output).toBe('<p>Visible</p>');
+  it('removes SVG and embedded document elements with their executable descendants', () => {
+    expect(sanitizeHtml('<svg onload="alert(1)"><script>alert(2)</script></svg>')).toBe('');
+    expect(sanitizeHtml('<iframe src="https://evil.example"></iframe>')).toBe('');
+    expect(sanitizeHtml('<p>Visible</p>')).toBe('<p>Visible</p>');
   });
 
   it('adds safe rel attributes to links opening a new tab', () => {

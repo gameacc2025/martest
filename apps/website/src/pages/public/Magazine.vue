@@ -113,7 +113,8 @@ function formatDate(dateStr) {
 
 function getReadTime(content) {
   if (!content) return '۵ دقیقه'
-  const words = content.split(/\s+/).length
+  const text = typeof content === 'string' ? content : JSON.stringify(content)
+  const words = text.split(/\s+/).length
   const minutes = Math.ceil(words / 200)
   return `${minutes} دقیقه`
 }
