@@ -2764,3 +2764,31 @@ test('public product listing applies an exact brand filter without relaxing visi
   assert.equal(query.where.visibility, 'PUBLIC');
   assert.deepEqual(query.where.company, { status: 'ACTIVE', deletedAt: null });
 });
+
+
+test('product sorting supports price aggregates and featured status with stable ordering', async () => {
+  await service.listProducts({ skip: 0, take: 10, filters: { sortBy: 'price', sortOrder: 'asc' }, caller: null, publicOnly: true });
+  assert.deepEqual(calls['product.findMany'].at(-1).orderBy, [
+    { prices: { _min: { price: 'asc' } } },
+    { id: 'asc' },
+  ]);
+
+  await service.listProducts({ skip: 0, take: 10, filters: { sortBy: 'isFeatured', sortOrder: 'desc' }, caller: null, publicOnly: true });
+  assert.deepEqual(calls['product.findMany'].at(-1).orderBy, [
+    { isFeatured: 'desc' },
+    { id: 'desc' },
+  ]);
+});
+
+test('retailEnabled query filters accept booleans and validated query-string values', async () => {
+  await service.listProducts({ skip: 0, take: 10, filters: { retailEnabled: 'false' }, caller: null, publicOnly: true });
+  assert.equal(calls['product.findMany'].at(-1).where.retailEnabled, false);
+
+  await service.listProducts({ skip: 0, take: 10, filters: { retailEnabled: true }, caller: null, publicOnly: true });
+  assert.equal(calls['product.findMany'].at(-1).where.retailEnabled, true);
+
+  await assert.rejects(
+    () => service.listProducts({ skip: 0, take: 10, filters: { retailEnabled: 'sometimes' }, caller: null, publicOnly: true }),
+    (error) => error.code === 'INVALID_RETAIL_FILTER',
+  );
+});

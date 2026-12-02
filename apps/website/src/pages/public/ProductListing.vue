@@ -13,6 +13,7 @@ const authStore = useAuthStore()
 const cartStore = useCartStore()
 const products = ref([])
 const categories = ref([])
+const brands = ref([])
 const loading = ref(false)
 const error = ref('')
 const cartFeedback = ref('')
@@ -26,27 +27,39 @@ const selectedCategories = ref([])
 const sortMode = ref('newest')
 const minPrice = ref('')
 const maxPrice = ref('')
-const brandOptions = computed(() => [...new Set(products.value.map(item => item.brand || item.company?.name).filter(Boolean))].sort((a,b) => a.localeCompare(b)))
+const brandOptions = computed(() => brands.value.map(item => ({ id: item.id, name: item.name, productCount: Number(item.productCount) || 0 })))
 const categoryOptions = computed(() => categories.value.map(item => ({ id: item.id, name: item.nameFa || item.name || item.nameEn || item.slug, count: Number(item.productCount ?? item.productsCount ?? item._count?.products) || null })))
+const compareItems = ref([])
+const compareOpen = ref(false)
+const compareError = ref('')
+function isInCompare(id) { return compareItems.value.some(item => String(item.id) === String(id)) }
+function toggleCompare(product) {
+  compareError.value = ''
+  if (isInCompare(product.id)) {
+    compareItems.value = compareItems.value.filter(item => String(item.id) !== String(product.id))
+    if (compareItems.value.length < 2) compareOpen.value = false
+    return
+  }
+  if (compareItems.value.length >= 3) {
+    compareError.value = 'حداکثر سه محصول را می‌توانید هم‌زمان مقایسه کنید.'
+    return
+  }
+  compareItems.value = [...compareItems.value, product]
+}
+function clearCompare() {
+  compareItems.value = []
+  compareOpen.value = false
+  compareError.value = ''
+}
 const canRetailPurchase = computed(() => !authStore.isAuthenticated || authStore.isCustomer)
 const canCreateInquiry = computed(() => authStore.isAuthenticated
   && !authStore.isCustomer
   && authStore.hasAnyPermission(['inquiries.create', 'leads.create']))
-const visibleProducts = computed(() => {
-  const list = products.value.filter(product => {
-    const brand = product.brand || product.company?.name || ''
-    const categoryId = product.categoryId ?? product.category?.id
-    const isRetail = productSalesMode(product)?.kind === 'fixed'
-    if (purchaseMode.value === 'retail' && !isRetail) return false
-    if (purchaseMode.value === 'inquiry' && isRetail) return false
-    if (selectedBrands.value.length && !selectedBrands.value.includes(brand)) return false
-    if (selectedCategories.value.length && !selectedCategories.value.some(id => String(id) === String(categoryId))) return false
-    return true
-  })
-  if (sortMode.value === 'price') return list.slice().sort((a, b) => Number(retailUnitPrice(a) ?? a?.prices?.[0]?.price ?? Infinity) - Number(retailUnitPrice(b) ?? b?.prices?.[0]?.price ?? Infinity))
-  if (sortMode.value === 'featured') return list.slice().sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)))
-  return list
-})
+const visibleProducts = computed(() => products.value.filter((product) => {
+  const categoryId = product.categoryId ?? product.category?.id
+  return !selectedCategories.value.length
+    || selectedCategories.value.some((id) => String(id) === String(categoryId))
+}))
 function title(product) { return product?.title || product?.name || 'محصول بدون عنوان' }
 function brand(product) { return product?.brand || product?.company?.name || '—' }
 function sku(product) { return product?.sku || product?.SKU || product?.catalogCode || '—' }
@@ -71,6 +84,16 @@ function toggle(list, value) {
   if (index >= 0) list.splice(index, 1)
   else list.push(value)
 }
+function selectBrand(value) {
+  selectedBrands.value = selectedBrands.value[0] === value ? [] : [value]
+  applyFilters()
+}
+async function loadBrands() {
+  try {
+    const result = await productsStore.getBrands()
+    brands.value = Array.isArray(result) ? result : []
+  } catch { brands.value = [] }
+}
 async function loadCategories() {
   try {
     const result = await productsStore.getCategories()
@@ -81,8 +104,15 @@ async function loadProducts() {
   loading.value = true
   error.value = ''
   try {
-    const params = { page: page.value, limit: pageSize.value, sortBy: 'createdAt', sortOrder: 'desc' }
+    const params = {
+      page: page.value,
+      limit: pageSize.value,
+      sortBy: sortMode.value === 'price' ? 'price' : sortMode.value === 'featured' ? 'isFeatured' : 'createdAt',
+      sortOrder: sortMode.value === 'price' ? 'asc' : 'desc',
+    }
     if (selectedCategories.value.length === 1) params.categoryId = Number(selectedCategories.value[0])
+    if (selectedBrands.value.length === 1) params.brand = selectedBrands.value[0]
+    if (purchaseMode.value === 'inquiry') params.retailEnabled = false
     if (minPrice.value !== '') params.minPrice = Number(minPrice.value)
     if (maxPrice.value !== '') params.maxPrice = Number(maxPrice.value)
     const result = purchaseMode.value === 'retail'
@@ -119,9 +149,11 @@ onMounted(async () => {
   if (route.query.retail === '1' || route.query.retail === 'true') purchaseMode.value = 'retail'
   const initialCategory = Number(route.query.category)
   if (Number.isInteger(initialCategory) && initialCategory > 0) selectedCategories.value = [initialCategory]
-  await Promise.all([loadCategories(), loadProducts()])
+  if (typeof route.query.brand === 'string') selectedBrands.value = [route.query.brand]
+  await Promise.all([loadCategories(), loadBrands(), loadProducts()])
 })
 watch(() => route.query.category, value => { const id = Number(value); selectedCategories.value = value && Number.isInteger(id) && id > 0 ? [id] : []; page.value = 1; loadProducts() })
+watch(() => route.query.brand, value => { selectedBrands.value = typeof value === 'string' ? [value] : []; page.value = 1; loadProducts() })
 watch(() => route.query.retail, value => { purchaseMode.value = value === '1' || value === 'true' ? 'retail' : ''; page.value = 1; loadProducts() })
 </script>
 
@@ -138,7 +170,7 @@ watch(() => route.query.retail, value => { purchaseMode.value = value === '1' ||
         <h4>نوع خرید</h4>
         <select v-model="purchaseMode" class="filter-select" @change="applyFilters"><option value="">همه محصولات</option><option value="retail">خرید خرده‌فروشی</option><option value="inquiry">فقط استعلامی</option></select>
         <hr><h4>برند</h4>
-        <div v-if="brandOptions.length"><label v-for="item in brandOptions" :key="item"><input type="checkbox" :checked="selectedBrands.includes(item)" @change="toggle(selectedBrands, item); applyFilters()"><span>{{ item }}</span></label></div>
+        <div v-if="brandOptions.length"><label v-for="item in brandOptions" :key="item.id"><input type="radio" name="catalog-brand" :checked="selectedBrands.includes(item.name)" @change="selectBrand(item.name)"><span>{{ item.name }} ({{ fa(item.productCount) }})</span></label></div>
         <small v-else class="filter-empty">برندی در این صفحه دریافت نشده است.</small>
         <hr><h4>دسته‌بندی</h4>
         <div><label v-for="item in categoryOptions" :key="item.id"><input type="checkbox" :checked="selectedCategories.includes(item.id)" @change="toggle(selectedCategories, item.id); applyFilters()"><span>{{ item.name }}</span></label></div>
@@ -160,8 +192,30 @@ watch(() => route.query.retail, value => { purchaseMode.value = value === '1' ||
               <button v-if="isRetail(product) && canRetailPurchase" class="btn b1" type="button" :disabled="!product.inStock" @click.stop="addToCart(product)">{{ product.inStock ? 'افزودن به سبد' : 'ناموجود' }}</button>
               <router-link v-if="!isRetail(product) && canCreateInquiry" class="btn b1" :to="routeToProduct(product)">استعلام قیمت</router-link>
               <router-link class="btn b2" :to="routeToProduct(product)">مشاهده</router-link>
+              <button class="btn b2 compare-toggle" type="button" :aria-pressed="isInCompare(product.id)" @click="toggleCompare(product)">{{ isInCompare(product.id) ? 'حذف از مقایسه' : 'مقایسه' }}</button>
             </div>
           </article>
+        </div>
+        <div v-if="compareItems.length" class="compare-toolbar" role="region" aria-label="مقایسه محصولات">
+          <span role="status" aria-live="polite">{{ fa(compareItems.length) }} محصول برای مقایسه انتخاب شده</span>
+          <button class="btn b1" type="button" :disabled="compareItems.length < 2" @click="compareOpen = !compareOpen">مقایسه</button>
+          <button class="btn b2" type="button" @click="clearCompare">پاک کردن</button>
+          <p v-if="compareError" class="compare-error" role="status" aria-live="polite">{{ compareError }}</p>
+        </div>
+        <div v-if="compareOpen && compareItems.length >= 2" class="compare-table-wrap" role="region" aria-label="جدول مقایسه محصولات">
+          <table class="compare-table">
+            <thead><tr><th scope="col">ویژگی</th><th v-for="item in compareItems" :key="item.id" scope="col">{{ title(item) }}</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">برند</th><td v-for="item in compareItems" :key="item.id">{{ brand(item) }}</td></tr>
+              <tr><th scope="row">مدل</th><td v-for="item in compareItems" :key="item.id">{{ item.model || '—' }}</td></tr>
+              <tr><th scope="row">شناسه کالا</th><td v-for="item in compareItems" :key="item.id">{{ sku(item) }}</td></tr>
+              <tr><th scope="row">دسته‌بندی</th><td v-for="item in compareItems" :key="item.id">{{ category(item) }}</td></tr>
+              <tr><th scope="row">قیمت</th><td v-for="item in compareItems" :key="item.id">{{ price(item) }}</td></tr>
+              <tr><th scope="row">روش خرید</th><td v-for="item in compareItems" :key="item.id">{{ productSalesMode(item)?.label || '—' }}</td></tr>
+              <tr><th scope="row">فروشنده</th><td v-for="item in compareItems" :key="item.id">{{ item.company?.name || '—' }}</td></tr>
+            </tbody>
+          </table>
+          <p>مقایسه فقط از اطلاعات عمومی بارگذاری‌شده در همین صفحه ساخته می‌شود و ذخیره‌سازی دائمی ندارد.</p>
         </div>
         <div v-if="totalPages > 1" class="pagination"><button type="button" :disabled="page <= 1" @click="changePage(page - 1)">قبلی</button><span>صفحه {{ fa(page) }} از {{ fa(totalPages) }}</span><button type="button" :disabled="page >= totalPages" @click="changePage(page + 1)">بعدی</button></div>
       </section>
@@ -204,6 +258,13 @@ watch(() => route.query.retail, value => { purchaseMode.value = value === '1' ||
 .reference-products .pagination button { border: 1px solid var(--ds-border); border-radius: 8px; padding: 7px 12px; background: var(--ds-card-bg); color: var(--ds-primary-button); font: inherit; cursor: pointer; }
 .reference-products .pagination button:disabled { opacity: .4; cursor: not-allowed; }
 .reference-products .catalog-cart-feedback { margin: 0 0 12px; color: var(--ds-text-secondary); font-size: 12px; }
+.reference-products .compare-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0;padding:12px;border:1px solid var(--ds-border);border-radius:12px;background:var(--ds-card-bg)}
+.reference-products .compare-toolbar [role="status"]{margin-inline-end:auto}
+.reference-products .compare-error{width:100%;color:var(--ds-status-danger-fg);font-size:12px}
+.reference-products .compare-table-wrap{overflow-x:auto;margin:12px 0;padding:12px;border:1px solid var(--ds-border);border-radius:12px;background:var(--ds-card-bg)}
+.reference-products .compare-table{width:100%;min-width:520px;border-collapse:collapse}
+.reference-products .compare-table th,.reference-products .compare-table td{padding:10px;border:1px solid var(--ds-border);text-align:start;vertical-align:top}
+.reference-products .compare-table thead th,.reference-products .compare-table tbody th{background:var(--ds-surface-secondary)}
 
 .reference-products .products-area .ac .btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 

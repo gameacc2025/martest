@@ -913,7 +913,15 @@ async function listProducts({ skip, take, filters = {}, caller, publicOnly = fal
   if (featured !== undefined) where.isFeatured = featured;
   const retailEnabled = parseOptionalBoolean(filters.retailEnabled);
   const retailPurchasable = parseOptionalBoolean(filters.retailPurchasable);
-  if (retailEnabled !== undefined) where.retailEnabled = retailEnabled;
+  if (retailEnabled !== undefined) {
+    const normalizedRetailEnabled = typeof retailEnabled === 'boolean'
+      ? retailEnabled
+      : String(retailEnabled).toLowerCase();
+    if (![true, false, 'true', 'false'].includes(normalizedRetailEnabled)) {
+      throw { statusCode: 400, code: 'INVALID_RETAIL_FILTER', message: 'retailEnabled must be true or false.' };
+    }
+    where.retailEnabled = normalizedRetailEnabled === true || normalizedRetailEnabled === 'true';
+  }
   if (retailPurchasable) where.retailEnabled = true;
 
   const priceTierConditions = [];
@@ -931,8 +939,10 @@ async function listProducts({ skip, take, filters = {}, caller, publicOnly = fal
     priceTierConditions.push({
       minQuantity: 1,
       price: { gt: 0 },
-      validFrom: { lte: now },
-      OR: [{ validTo: null }, { validTo: { gte: now } }],
+      AND: [
+        { OR: [{ validFrom: null }, { validFrom: { lte: now } }] },
+        { OR: [{ validTo: null }, { validTo: { gte: now } }] },
+      ],
     });
   }
   if (priceTierConditions.length > 0) {
@@ -940,17 +950,19 @@ async function listProducts({ skip, take, filters = {}, caller, publicOnly = fal
   }
 
   const sortBy = filters.sortBy || 'createdAt';
-  const allowedSortFields = new Set(['createdAt', 'updatedAt', 'title']);
-  if (!allowedSortFields.has(sortBy)) {
-    throw { statusCode: 400, code: 'INVALID_SORT_FIELD', message: 'sortBy must be one of: createdAt, updatedAt, title.' };
+  const allowedSortFields = new Set(['createdAt', 'updatedAt', 'title', 'brand', 'model', 'sku', 'isFeatured']);
+  if (!allowedSortFields.has(sortBy) && sortBy !== 'price') {
+    throw { statusCode: 400, code: 'INVALID_SORT_FIELD', message: 'sortBy must be one of: createdAt, updatedAt, title, brand, model, sku, isFeatured, price.' };
   }
   const sortOrder = filters.sortOrder === undefined || filters.sortOrder === '' ? 'desc' : String(filters.sortOrder).toLowerCase();
   if (!['asc', 'desc'].includes(sortOrder)) {
     throw { statusCode: 400, code: 'INVALID_SORT_ORDER', message: 'sortOrder must be asc or desc.' };
   }
-  // A unique secondary key makes offset pagination deterministic when many
-  // products share the same createdAt/updatedAt/title value.
-  const orderBy = [{ [sortBy]: sortOrder }, { id: sortOrder }];
+  // Price ordering uses the minimum related price tier; all scalar sorts use
+  // a stable unique secondary key for deterministic offset pagination.
+  const orderBy = sortBy === 'price'
+    ? [{ prices: { _min: { price: sortOrder } } }, { id: sortOrder }]
+    : [{ [sortBy]: sortOrder }, { id: sortOrder }];
 
   // Public marketplace routes must remain public-catalog queries even when a
   // visitor has a COMPANY/STAFF session. Management pages use /my-products.

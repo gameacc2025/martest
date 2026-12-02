@@ -2,17 +2,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { reactive } from 'vue'
 
-const { getProducts, getRetailCatalog, getCategories, addCartItem, routeState, authState, hasAnyPermission } = vi.hoisted(() => ({
+const { getProducts, getRetailCatalog, getCategories, getBrands, addCartItem, routeState, authState, hasAnyPermission } = vi.hoisted(() => ({
   getProducts: vi.fn(),
   getRetailCatalog: vi.fn(),
   addCartItem: vi.fn(),
   getCategories: vi.fn(),
+  getBrands: vi.fn(),
   routeState: { current: null },
   authState: { isAuthenticated: false, isCustomer: false },
   hasAnyPermission: vi.fn(() => false),
 }))
 vi.mock('vue-router', () => ({ useRoute: () => routeState.current, RouterLink: { props: ['to'], template: '<a><slot /></a>' } }))
-vi.mock('../../stores/products', () => ({ useProductsStore: () => ({ getProducts, getRetailCatalog, getCategories }) }))
+vi.mock('../../stores/products', () => ({ useProductsStore: () => ({ getProducts, getRetailCatalog, getCategories, getBrands }) }))
 vi.mock('../../stores/cart', () => ({ useCartStore: () => ({ addItem: addCartItem }) }))
 vi.mock('../../stores/auth', () => ({ useAuthStore: () => ({ ...authState, hasAnyPermission }) }))
 import ProductListing from './ProductListing.vue'
@@ -36,6 +37,7 @@ describe('Website Product Listing — Telecom Market.html reference', () => {
     authState.isCustomer = false
     hasAnyPermission.mockReset().mockReturnValue(false)
     getCategories.mockResolvedValue([{ id: 7, nameFa: 'فیبر نوری', productCount: 12 }])
+    getBrands.mockResolvedValue([{ id: 'FiberPro', name: 'FiberPro', productCount: 6 }])
     getProducts.mockResolvedValue({ data: [productFixture()], meta: { page: 1, limit: 24, total: 1, totalPages: 1 } })
     getRetailCatalog.mockResolvedValue({ data: [productFixture()], meta: { page: 1, limit: 24, total: 1, totalPages: 1 } })
     addCartItem.mockReset().mockReturnValue(true)
@@ -46,6 +48,7 @@ describe('Website Product Listing — Telecom Market.html reference', () => {
     wrapper = mountListing()
     await flushPromises()
     expect(getCategories).toHaveBeenCalledOnce()
+    expect(getBrands).toHaveBeenCalledOnce()
     expect(getProducts).toHaveBeenCalledWith(expect.objectContaining({
       page: 1, limit: 24, status: 'PUBLISHED', categoryId: 7, sortBy: 'createdAt', sortOrder: 'desc',
     }))
@@ -191,3 +194,57 @@ describe('Website Product Listing — Telecom Market.html reference', () => {
     expect(getProducts).toHaveBeenCalledWith(expect.objectContaining({ categoryId: 9, status: 'PUBLISHED' }))
   })
 })
+
+
+it('loads brands from the public brand API and applies a brand filter across pages', async () => {
+  wrapper = mountListing()
+  await flushPromises()
+  const brandInput = wrapper.find('input[name="catalog-brand"]')
+  expect(brandInput.exists()).toBe(true)
+  await brandInput.setValue()
+  await flushPromises()
+  expect(getProducts).toHaveBeenLastCalledWith(expect.objectContaining({ brand: 'FiberPro' }))
+});
+
+it('reads a homepage brand deep link and sends it to the public products API', async () => {
+  routeState.current.query = { brand: 'FiberPro' }
+  wrapper = mountListing()
+  await flushPromises()
+  expect(getProducts).toHaveBeenCalledWith(expect.objectContaining({ brand: 'FiberPro' }))
+});
+
+it('delegates price and featured sorting to the server instead of sorting only one page', async () => {
+  wrapper = mountListing()
+  await flushPromises()
+  const sort = wrapper.find('.bar select')
+  await sort.setValue('price')
+  await flushPromises()
+  expect(getProducts).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'price', sortOrder: 'asc' }))
+  await sort.setValue('featured')
+  await flushPromises()
+  expect(getProducts).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'isFeatured', sortOrder: 'desc' }))
+});
+
+it('compares up to three already-loaded products without persistence', async () => {
+  getProducts.mockResolvedValueOnce({
+    data: [
+      productFixture({ id: 42 }),
+      productFixture({ id: 43, title: 'روتر دوم' }),
+      productFixture({ id: 44, title: 'روتر سوم' }),
+      productFixture({ id: 45, title: 'روتر چهارم' }),
+    ],
+    meta: { total: 4, totalPages: 1 },
+  })
+  wrapper = mountListing()
+  await flushPromises()
+  const buttons = wrapper.findAll('.compare-toggle')
+  await buttons[0].trigger('click')
+  await buttons[1].trigger('click')
+  expect(wrapper.find('.compare-toolbar').exists()).toBe(true)
+  await wrapper.find('.compare-toolbar .btn.b1').trigger('click')
+  expect(wrapper.find('.compare-table-wrap table').exists()).toBe(true)
+  await buttons[2].trigger('click')
+  await buttons[3].trigger('click')
+  expect(wrapper.find('.compare-error').text()).toContain('حداکثر سه محصول')
+  expect(wrapper.text()).toContain('ذخیره‌سازی دائمی ندارد')
+});
