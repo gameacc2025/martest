@@ -1,41 +1,13 @@
-## 2026-12-02 — Support SLA audit coverage and notification scope
+## 2026-12-02 — Current execution status (authoritative)
 
-- Added central transactional AuditLog events `SUPPORT_SLA_PAUSED` and `SUPPORT_SLA_RESUMED`. They capture actor, ticket identity and safe state/elapsed-working-time metadata; free-form pause/resume reasons remain only in the domain SupportEvent, not AuditLog.
-- The Support SLA worker now evaluates future at-risk windows as well as overdue deadlines, uses a rolling ID cursor across active tickets, and reports newly emitted warnings/escalations separately from breach observations.
-- Audit/notification review: Auth login, refresh/reuse detection, logout/session revocation, password change/reset and auth-challenge issue/verify/consume/invalidation already have explicit audit producers. Notification read/folder/preference mutations are transaction-audited. Delivery attempts remain in the operational `NotificationDelivery` state table; there is currently no admin announcement route/caller. `ADMIN_ANNOUNCEMENT` is catalog-only and is explicitly documented as unavailable until audience, permission, idempotency, rate-limit and AuditLog design are implemented.
-- Notification event comments were corrected: ORDER_* events are part of the active B2C sandbox lifecycle; live payments/refunds/payouts remain gated.
-- Code commits: `fd80a73f8cc8d0af52fa23b2465f8a7b2fb68396` and `312568e1442dce57c5b6c016a5bff910af36a262`. Tests added; verification remains pending on the current main SHA.
-
----
-
-## 2026-12-02 — Support SLA warning worker correction
-
-- The worker previously selected only tickets whose SLA deadlines were already overdue. That made the existing `isAtRisk` warning branches unreachable for future deadlines.
-- It now scans active ticket statuses in stable ID-ordered batches with a rolling cursor, allowing `getSlaDetails` to evaluate both upcoming and breached deadlines without repeatedly starving later tickets.
-- Warning/escalation counters now count newly created warning/escalation events; breach observations remain separately reported. Queue recipients remain limited to the current active assignee and active STAFF assignment members of that queue.
-- Existing SLA pause/resume working-calendar deadline extension remains in place. Added tests for future at-risk warning delivery, paused tickets, queue scope and distinct breach/escalation counts.
-- Code commits: `ec5bed5914a69804465d529800ed62056b3071f8` and `6e44bb70ba0e9a403c0ee18b8f67763620584a09`.
-- Verification remains pending on the current main SHA; do not mark PASS until backend tests and the runtime worker probe run.
-
----
-
-## 2026-12-02 — CMS tag slug correction
-
-- Fixed `ArticleTag` slug generation to preserve Persian/Arabic letters using Unicode letter/number categories, normalize NFKC and whitespace, provide a safe fallback, and enforce the database's 120-character slug limit including collision suffixes.
-- Added service regression tests for Persian, mixed-script, emoji-only and maximum-length tag slugs.
-- Code commit: `8453cbdbc1e4bac2bf3b42fd1f8db030438fc001`.
-- Verification remains pending with the CMS sanitizer/Markdown changes; do not mark PASS until the backend and full repository checks run on the current main SHA.
-
----
-
-## 2026-12-02 — CMS stored-XSS and Markdown delivery hardening
-
-- **Implementation commits on existing main:** `6692de066e4b377e28e682f67f5106bfb2caa837`, `a2f9050b000df5c6041a70debb807590d86f26c7`, and `b89521ccb0006a1e5a9ed66d01f2e84f49e330f4`.
-- **Implemented:** backend HTML allowlist sanitizer; URL restrictions; sanitization on create/update/revision restore and legacy public/preview delivery; safe Markdown rendering via Marked 18.4.0 followed by the same sanitizer; Website renders only the sanitized `renderedContent` projection and sanitizes it again. Admin/editor APIs retain original Markdown source.
-- **Tests added:** HTML allowlist and dangerous element/attribute removal, URL/backslash bypass rejection, safe new-tab links, create/update/revision restore, legacy public/preview projection, Markdown heading/emphasis and embedded HTML, and Website rendered-content sanitization.
-- **Verification:** NOT RUN for these commits. The previous pre-change SHA `0dc5610d0003ac364e129f6c748ffe49bba11432` passed CI, fresh migrations and Runtime/Playwright; those results do not validate these new commits. The GitHub connection cannot execute tests or dispatch workflows. Keep this slice IN PROGRESS until local checks pass.
-- **Required checks:** `npm ci --prefix backend`; `npm --prefix backend test`; `pnpm install --frozen-lockfile`; `pnpm test`; `pnpm build`; Docker/runtime/browser validation.
-- **Next priority:** CMS category/public-cache edge cases and remaining tenant/IDOR review; AuditLog; Support/Notification; Storefront issue #87; F3–F5 accessibility. Keep legal/owner/provider-dependent policies gated.
+- **Code is committed directly to the existing `main` branch.** Latest implementation SHA before this documentation update: `1b31210e2f6d4fbba1aa66e599c298201e59b0fb`. No branch/worktree was created.
+- **P1 CMS security/content:** `sanitize-html@2.18.2` now sanitizes HTML on Article and static Page create/update/revision restore and public delivery. Known Website HTML sinks (Magazine, About Us, Contact Us, Terms/Privacy) use `renderArticleContent`; legacy content is sanitized at delivery. Markdown is rendered with `marked@18.4.0` then sanitized. Preview tokens return a minimal projection, reject archived/inactive articles and send no-store headers. Persian/Arabic tag slugs are preserved and capped at 120 characters.
+- **P1 Support:** SLA worker scans active tickets in stable batches, so future at-risk windows generate warnings before breach. Pause/resume now writes transactional central AuditLog events; free-form reasons remain in SupportEvent only.
+- **P2 Storefront #87:** public brand aggregation/filter API, category/brand deep links, homepage live brand strip and client-only comparison of up to three already-loaded products are implemented. Unverified testimonial placeholders are hidden. Newsletter, verified reviews, catalogue requests and external provider workflows remain unavailable until their data model/provider/owner decisions exist.
+- **Notification scope:** there is no admin announcement route/caller; `ADMIN_ANNOUNCEMENT` remains catalog-only and is not represented as a working feature. Delivery attempts remain in `NotificationDelivery`. B2C ORDER_* events are active for sandbox lifecycle; live charges/refunds/payouts remain gated.
+- **Verification: NOT RUN for these new commits.** The last fully verified pre-change SHA `0dc5610d0003ac364e129f6c748ffe49bba11432` passed CI, fresh PostgreSQL migrations and Runtime/Playwright. Those results do not validate the changes listed above. Keep these slices IN PROGRESS until local checks pass.
+- **Required checks:** `npm ci --prefix backend`; `npm --prefix backend test`; `pnpm install --frozen-lockfile`; `pnpm test`; `pnpm build`; then Docker/runtime/browser validation.
+- **Remaining release gates:** route-wide tenant/IDOR and XSS consumer audit; full F2 reporting semantics/performance SLO; F3–F5 visual, RTL, contrast, keyboard, zoom/reflow/accessibility; AuditLog retention/legal policy; owner-local Windows/Docker/shared DB; SMTP/Twilio/payment providers and production; retail cancellation/returns/refunds/settlement policies. Do not invent owner/legal/provider decisions.
 
 ---
 
@@ -46,18 +18,17 @@
 **PROJECT-WIDE-AUDIT-AND-REPAIR-2026-11-19**  
 **Lead:** main coordinator  
 **Allowed branch:** existing `main` only  
-**Latest code SHA:** `a7d05d66796569ad37f503ef5af0c6e974698c23` (contrast tokens + confirmation modal, MegaMenu and mobile dashboard drawer keyboard focus; exact-main gates PASS)  
+**Latest implementation SHA:** `1b31210e2f6d4fbba1aa66e599c298201e59b0fb` (before this docs consolidation)  
+**Current execution:** CMS stored-XSS/static-page/Markdown hardening; Support SLA warnings and pause/resume AuditLog; Storefront brand API, brand/category deep links, local comparison. All added tests still require execution.
 
-B2C retail must operate alongside B2B. The approved retail scope and owner decisions are recorded in `.ai/decisions.md` and Workstream H of `.ai/current-task.md`.
+B2C retail remains active alongside B2B. Keep owner/legal/provider-gated commercial flows fail-closed.
 
 ## Latest exact-main acceptance
 
-| Gate | Result | Evidence |
-|---|---|---|
-| CI | **PASS** | [Run 46274484879](https://github.com/gameacc2025/martest/actions/runs/46274484879) — 500 frontend/shared tests across 82 files, 1,946 backend tests, Website/Company/Admin production builds |
-| Fresh PostgreSQL migrations | **PASS** | [Run 46274484885](https://github.com/gameacc2025/martest/actions/runs/46274484885) — 19 migrations applied; 101 Prisma models/table parity PASS |
-| Docker Runtime + Browser | **PASS** | [Run 46274484939](https://github.com/gameacc2025/martest/actions/runs/46274484939) — migrations, seeds twice/idempotency, B2C retail/order/payment/reservation, concurrency, CRM, role grants, 12/12 Playwright including B2C purchase + sandbox payment alongside B2B Company RFQ, teardown |
-
+- **Current code SHA:** `1b31210e2f6d4fbba1aa66e599c298201e59b0fb` before this docs update.
+- **Status:** verification pending. GitHub connector commits do not execute the local test/build/runtime commands in this session.
+- **Last verified baseline:** `0dc5610d0003ac364e129f6c748ffe49bba11432` — CI, fresh PostgreSQL migrations and Runtime/Playwright PASS. This baseline predates all new changes above.
+- **Required:** backend tests, frontend/shared tests, all three builds, fresh migrations, Docker runtime and browser flows on the current tree.
 
 ## Latest contrast audit note
 
@@ -78,19 +49,12 @@ B2C retail must operate alongside B2B. The approved retail scope and owner decis
 
 Detailed change history and per-slice evidence: `.ai/WORKLOG.md`. Current execution plan and acceptance boundaries: `.ai/current-task.md`.
 
-## 2026-12-02 — Remote repair and verification
+## 2026-12-02 — Latest implementation slices
 
-- **Exact tested code SHA:** `e9762d73d2358e9343ad0c50ae724b2c8ea1e338`.
-- **P1 FIXED — Banner publish permission:** separate `banners.publish`; Admin role only; API create/update guards; Admin UI gate; route tests.
-- **P1 FIXED — CMS article publish permission:** separate `cms.articles.publish`; create/update/status guards for PUBLISHED/SCHEDULED; revision restore requires publish; ADMIN role only, not Moderator by default.
-- **P1 FIXED — Magazine navigation/preview:** click-through, slug direct links and preview-token route now render fetched content; component regression tests added.
-- **P1 PARTIAL — Stored XSS:** Magazine HTML sink uses DOMParser allowlist sanitizer and safe URL checks; PLAIN/MARKDOWN are escaped text (rich Markdown rendering remains open). Backend still stores/returns raw HTML; server-side sanitization and all other consumers remain open.
-- **P2 FIXED — Magazine SEO:** metadata, canonical URL and noindex preview behavior added with tests.
-- **P2 FIXED — Campaign rendering:** Home displays active banner image, target URL and CTA; safe external links.
-- **Audit attribution:** banner controller now passes authenticated actor to service mutations.
-- **P1 OWNER-BLOCKED:** retail cancellation/returns/refunds remain pending commercial policy approval.
-- **P2 OPEN:** storefront issue #87 (brand directory, newsletter, testimonials/reviews, catalog request, product comparison); route-wide accessibility and contrast/keyboard/zoom audits remain partial.
-- **Verification:** CI [46921090231](https://github.com/actions/runs/46921090231) PASS — 85 frontend/shared files, 1,956 backend tests, 18 architecture/session tests, all three builds. PostgreSQL [46921090360](https://github.com/actions/runs/46921090360) PASS. Runtime/Browser [46921090196](https://github.com/actions/runs/46921090196) PASS — migrations/schema parity, seed idempotency, retail/B2C lifecycle, concurrency, CRM, notifications, browser smoke tests and teardown.
+- CMS Article and static Page HTML are sanitized server-side on write and public delivery; Markdown is rendered and sanitized. Known Website article/static-page sinks use the shared renderer; preview responses are private/no-store.
+- Support SLA warnings now run before deadlines; pause/resume actions are centrally audited.
+- Storefront has a public brand directory/filter, homepage brand strip, query-preserving category/brand filters and local comparison (maximum three loaded products). Unverified testimonial placeholders are hidden.
+- Tests were added but not run on the latest tree. Do not reuse the older PASS result as evidence for these commits.
 
 ## Remaining work / release gates
 

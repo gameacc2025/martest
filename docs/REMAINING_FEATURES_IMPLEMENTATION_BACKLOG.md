@@ -1,49 +1,13 @@
-## 2026-12-02 — Support SLA audit coverage and notification scope
+## 2026-12-02 — Current execution status (authoritative)
 
-- Added central transactional AuditLog events `SUPPORT_SLA_PAUSED` and `SUPPORT_SLA_RESUMED`. They capture actor, ticket identity and safe state/elapsed-working-time metadata; free-form pause/resume reasons remain only in the domain SupportEvent, not AuditLog.
-- The Support SLA worker now evaluates future at-risk windows as well as overdue deadlines, uses a rolling ID cursor across active tickets, and reports newly emitted warnings/escalations separately from breach observations.
-- Audit/notification review: Auth login, refresh/reuse detection, logout/session revocation, password change/reset and auth-challenge issue/verify/consume/invalidation already have explicit audit producers. Notification read/folder/preference mutations are transaction-audited. Delivery attempts remain in the operational `NotificationDelivery` state table; there is currently no admin announcement route/caller. `ADMIN_ANNOUNCEMENT` is catalog-only and is explicitly documented as unavailable until audience, permission, idempotency, rate-limit and AuditLog design are implemented.
-- Notification event comments were corrected: ORDER_* events are part of the active B2C sandbox lifecycle; live payments/refunds/payouts remain gated.
-- Code commits: `fd80a73f8cc8d0af52fa23b2465f8a7b2fb68396` and `312568e1442dce57c5b6c016a5bff910af36a262`. Tests added; verification remains pending on the current main SHA.
-
----
-
-## 2026-12-02 — Support SLA warning worker correction
-
-- The worker previously selected only tickets whose SLA deadlines were already overdue. That made the existing `isAtRisk` warning branches unreachable for future deadlines.
-- It now scans active ticket statuses in stable ID-ordered batches with a rolling cursor, allowing `getSlaDetails` to evaluate both upcoming and breached deadlines without repeatedly starving later tickets.
-- Warning/escalation counters now count newly created warning/escalation events; breach observations remain separately reported. Queue recipients remain limited to the current active assignee and active STAFF assignment members of that queue.
-- Existing SLA pause/resume working-calendar deadline extension remains in place. Added tests for future at-risk warning delivery, paused tickets, queue scope and distinct breach/escalation counts.
-- Code commits: `ec5bed5914a69804465d529800ed62056b3071f8` and `6e44bb70ba0e9a403c0ee18b8f67763620584a09`.
-- Verification remains pending on the current main SHA; do not mark PASS until backend tests and the runtime worker probe run.
-
----
-
-## 2026-12-02 — CMS preview hardening
-
-- Preview-token lookup now selects only the article fields needed by the preview page; internal author/publisher user IDs and scheduling/audit metadata are no longer exposed by the bearer-token endpoint.
-- Archived or inactive articles cannot be fetched with an outstanding preview token.
-- Preview responses, including invalid-token responses, send `Cache-Control: no-store, private, max-age=0` and `Pragma: no-cache`.
-- Regression tests cover minimal projection, archived/inactive rejection, sanitization and cache headers.
-- Code commit: `aacbe3da7061d18ac2e393c5d109dc79b231401d`. Verification remains pending on the current main SHA.
-
----
-
-## 2026-12-02 — CMS tag slug correction
-
-- Fixed `ArticleTag` slug generation to preserve Persian/Arabic letters using Unicode letter/number categories, normalize NFKC and whitespace, provide a safe fallback, and enforce the database's 120-character slug limit including collision suffixes.
-- Added service regression tests for Persian, mixed-script, emoji-only and maximum-length tag slugs.
-- Code commit: `8453cbdbc1e4bac2bf3b42fd1f8db030438fc001`.
-- Verification remains pending with the CMS sanitizer/Markdown changes; do not mark PASS until the backend and full repository checks run on the current main SHA.
-
----
-
-## 2026-12-02 — CMS security and Markdown implementation update
-
-- Server-side HTML sanitization is implemented using `sanitize-html@2.18.2` with an article-specific allowlist and safe URL restrictions. It is applied to create, update, revision restore, public list/detail and signed preview delivery, covering legacy stored HTML.
-- Public Markdown articles are now rendered with `marked@18.4.0` and immediately passed through the same server-side HTML sanitizer. The Website consumes the sanitized `renderedContent` projection and sanitizes it again; editor APIs retain the Markdown source.
-- Regression tests cover allowlist behavior, unsafe markup/URL removal, persistence and revision restore, legacy delivery, Markdown formatting and Website rendering.
-- **Status: IMPLEMENTED / VERIFICATION PENDING.** Do not mark PASS until backend tests, frontend tests, all builds, fresh migrations and runtime/browser checks pass on the resulting main SHA.
+- **Code is committed directly to the existing `main` branch.** Latest implementation SHA before this documentation update: `1b31210e2f6d4fbba1aa66e599c298201e59b0fb`. No branch/worktree was created.
+- **P1 CMS security/content:** `sanitize-html@2.18.2` now sanitizes HTML on Article and static Page create/update/revision restore and public delivery. Known Website HTML sinks (Magazine, About Us, Contact Us, Terms/Privacy) use `renderArticleContent`; legacy content is sanitized at delivery. Markdown is rendered with `marked@18.4.0` then sanitized. Preview tokens return a minimal projection, reject archived/inactive articles and send no-store headers. Persian/Arabic tag slugs are preserved and capped at 120 characters.
+- **P1 Support:** SLA worker scans active tickets in stable batches, so future at-risk windows generate warnings before breach. Pause/resume now writes transactional central AuditLog events; free-form reasons remain in SupportEvent only.
+- **P2 Storefront #87:** public brand aggregation/filter API, category/brand deep links, homepage live brand strip and client-only comparison of up to three already-loaded products are implemented. Unverified testimonial placeholders are hidden. Newsletter, verified reviews, catalogue requests and external provider workflows remain unavailable until their data model/provider/owner decisions exist.
+- **Notification scope:** there is no admin announcement route/caller; `ADMIN_ANNOUNCEMENT` remains catalog-only and is not represented as a working feature. Delivery attempts remain in `NotificationDelivery`. B2C ORDER_* events are active for sandbox lifecycle; live charges/refunds/payouts remain gated.
+- **Verification: NOT RUN for these new commits.** The last fully verified pre-change SHA `0dc5610d0003ac364e129f6c748ffe49bba11432` passed CI, fresh PostgreSQL migrations and Runtime/Playwright. Those results do not validate the changes listed above. Keep these slices IN PROGRESS until local checks pass.
+- **Required checks:** `npm ci --prefix backend`; `npm --prefix backend test`; `pnpm install --frozen-lockfile`; `pnpm test`; `pnpm build`; then Docker/runtime/browser validation.
+- **Remaining release gates:** route-wide tenant/IDOR and XSS consumer audit; full F2 reporting semantics/performance SLO; F3–F5 visual, RTL, contrast, keyboard, zoom/reflow/accessibility; AuditLog retention/legal policy; owner-local Windows/Docker/shared DB; SMTP/Twilio/payment providers and production; retail cancellation/returns/refunds/settlement policies. Do not invent owner/legal/provider decisions.
 
 ---
 
@@ -53,19 +17,14 @@
 
 > **AD-4 is superseded:** B2C Retail, Cart, Checkout, Orders and Wishlist operate in parallel with B2B Inquiry/RFQ. AD-1 through AD-3 remain in force. This section is authoritative over older snapshots below.
 
-- **Latest fully verified code SHA:** `e9762d73d2358e9343ad0c50ae724b2c8ea1e338` on existing `main`.
-- **CI PASS:** [46921090231](https://github.com/actions/runs/46921090231) — 85 frontend/shared test files, 1,956 backend tests, 18 architecture/session tests and all three app builds.
-- **Fresh PostgreSQL PASS:** [46921090360](https://github.com/actions/runs/46921090360) — fresh migration validation and Prisma model/table parity.
-- **Runtime + Browser PASS:** [46921090196](https://github.com/actions/runs/46921090196) — service health, migrations/schema parity, seeds twice/idempotency, B2C catalog/checkout/order/payment/reservation, concurrency, notifications, CRM, AD-1/AD-3 role grants, browser smoke tests across all panels/API proxies and teardown.
-- **P1 — CMS publishing:** dedicated `cms.articles.publish` now gates immediate/scheduled publication and revision restore; ADMIN only receives it by default.
-- **P1 — Banner publishing:** dedicated `banners.publish` gates create/update publication; ADMIN only receives it by default. Banner audit actor is forwarded from the controller.
-- **P1 — Magazine:** article navigation, direct slug, preview-token rendering, safe HTML sink, and SEO metadata are implemented with regression tests. **Stored XSS remains PARTIAL:** Website sink is sanitized, but backend still persists/returns raw HTML; server-side sanitization and audit of other consumers remain open. Rich Markdown rendering is also open; Markdown is currently shown as escaped text.
-- **P2 — Campaigns:** Home renders active banner image, target URL and CTA label.
-- **B2C/B2B coexistence:** CUSTOMER cart/address/checkout/order history/sandbox payment and B2B product discovery/Inquiry/RFQ remain active together. Production checkout/payment and financial lifecycle remain fail-closed pending owner-approved shipping/tax/commission/policy.
-- **Remaining B2C work:** cancellation/returns/refunds, seller-net/settlement and provider webhook/reconciliation remain owner/policy-gated. No commercial values were invented.
-- **Storefront issue #87:** brand directory, newsletter, testimonials/reviews, catalog PDF requests and product comparison remain open; no live data or provider integrations are fabricated.
-- **Accessibility and dashboard:** F2 date/timezone/performance SLO still needs owner-approved semantics; F3–F5 route-wide contrast, keyboard, zoom/reflow and visual verification remain partial.
-- **Other release gates:** AuditLog retention/legal policy, owner-local Windows/Docker/shared DB, SMTP/Twilio credentials, production deployment and live payment authorization remain NOT VERIFIED / owner-gated.
+- **Latest implementation SHA:** `1b31210e2f6d4fbba1aa66e599c298201e59b0fb` before documentation consolidation; all code work is on existing `main`.
+- **P1 CMS:** server-side allowlist sanitization on Article and static Page writes/public delivery; safe Markdown rendering; Magazine/About/Contact/Terms use shared safe rendering; preview tokens are minimized, non-cacheable and reject archived/inactive content. Verification pending.
+- **P1 Support:** future SLA warning window is now scanned in stable batches; pause/resume writes transactional AuditLog events. Verification pending.
+- **P2 Storefront #87:** public brand directory/count API and filter, homepage brand strip, URL-backed brand/category filters and local three-product comparison implemented. Unverified testimonials hidden. Newsletter, verified reviews, catalog requests and provider workflows remain open until real models/providers/approval exist.
+- **B2C/B2B:** sandbox coexistence remains active. Live payments/refunds/payouts, shipping/tax/commission and returns/cancellation policy remain fail-closed pending owner approval.
+- **Notification:** no admin announcement route/caller exists; event key is catalog-only. NotificationDelivery remains the operational attempt ledger.
+- **Verification:** NOT RUN for these changes. Previous fully verified baseline SHA `0dc5610d0003ac364e129f6c748ffe49bba11432` passed CI, PostgreSQL migrations and Runtime/Playwright, but predates the current code. Run backend tests, frontend tests, all builds, migrations and runtime/browser validation before marking PASS.
+- **Remaining release gates:** route-wide tenant/IDOR/XSS consumer audit; F2 date/timezone/performance contract; F3–F5 visual/accessibility/RTL/keyboard/zoom/reflow audit; AuditLog retention/legal decision; owner-local environment; SMTP/Twilio/payment provider and production; commercial returns/refunds/settlement decisions.
 
 ---
 
