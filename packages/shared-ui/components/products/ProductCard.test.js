@@ -44,3 +44,36 @@ describe('ProductCard B2C controls', () => {
     expect(wrapper.find('[data-label="افزودن به سبد"]').exists()).toBe(true);
   });
 });
+
+
+describe('ProductCard public Product API projection', () => {
+  it('renders title, primary image, specifications and authoritative price tiers', () => {
+    const wrapper = mountCard({
+      product: {
+        id: 99,
+        title: 'روتر عمومی',
+        brand: 'Cisco',
+        images: [{ url: '/uploads/router.webp' }],
+        prices: [{ minQuantity: 1, maxQuantity: null, price: 250000, validFrom: null, validTo: null }],
+        retailEnabled: true,
+        specifications: { ram: '16GB', storage: '512GB' },
+        company: { name: 'فروشنده فعال' },
+      },
+    });
+
+    expect(wrapper.find('.product-name').text()).toBe('روتر عمومی');
+    expect(wrapper.find('.product-image').attributes('src')).toBe('/uploads/router.webp');
+    expect(wrapper.find('.final-price').text()).not.toBe('استعلامی');
+    expect(wrapper.find('.product-feature').text()).toContain('16GB');
+    expect(wrapper.find('.product-sales-mode').text()).toBe('قیمت خرده‌فروشی');
+  });
+
+  it('does not display a fabricated zero price when the public product has no price tier', () => {
+    const wrapper = mountCard({
+      product: { id: 100, title: 'استعلامی', prices: [], retailEnabled: false },
+    });
+
+    expect(wrapper.find('.final-price').text()).toBe('استعلامی');
+    expect(wrapper.find('.final-price').text()).not.toContain('۰');
+  });
+});

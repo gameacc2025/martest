@@ -25,8 +25,8 @@
       <template #header>
         <div class="product-media">
           <img
-            :src="product.image || '/placeholder-product.jpg'"
-            :alt="product.name || 'تصویر محصول'"
+            :src="productImage"
+            :alt="productTitle || 'تصویر محصول'"
             width="640"
             height="480"
             loading="lazy"
@@ -52,7 +52,7 @@
         <div class="product-info">
           <div class="product-info-head">
             <div>
-              <h3 class="product-name">{{ product.name }}</h3>
+              <h3 class="product-name">{{ productTitle }}</h3>
               <p v-if="product.company?.name" class="product-company">{{ product.company.name }}</p>
             </div>
           </div>
@@ -63,26 +63,25 @@
           </div>
 
           <div class="price-section">
-            <span v-if="product.discount > 0" class="original-price">
+            <span v-if="product.discount > 0 && Number(product.price) > 0" class="original-price">
               {{ formatPrice(product.price) }}
             </span>
-            <span class="final-price">
-              {{ formatPrice(product.finalPrice || product.price) }}
-            </span>
+            <span class="final-price">{{ priceLabel }}</span>
+            <span class="product-sales-mode">{{ salesModeLabel }}</span>
           </div>
 
           <div class="product-features">
-            <div v-if="product.specs?.ram" class="product-feature">
+            <div v-if="productSpecs.ram" class="product-feature">
               <i class="pi pi-memory" aria-hidden="true"></i>
-              <span>RAM: {{ product.specs.ram }}</span>
+              <span>RAM: {{ productSpecs.ram }}</span>
             </div>
-            <div v-if="product.specs?.storage" class="product-feature">
+            <div v-if="productSpecs.storage" class="product-feature">
               <i class="pi pi-hard-drive" aria-hidden="true"></i>
-              <span>حافظه: {{ product.specs.storage }}</span>
+              <span>حافظه: {{ productSpecs.storage }}</span>
             </div>
-            <div v-if="product.specs?.cpu" class="product-feature">
+            <div v-if="productSpecs.cpu" class="product-feature">
               <i class="pi pi-cog" aria-hidden="true"></i>
-              <span>پردازنده: {{ product.specs.cpu }}</span>
+              <span>پردازنده: {{ productSpecs.cpu }}</span>
             </div>
           </div>
         </div>
@@ -113,6 +112,46 @@ import Card from 'primevue/card'
 import Button from 'primevue/button'
 import Badge from 'primevue/badge'
 import Rating from 'primevue/rating'
+import { computed } from 'vue'
+
+const productTitle = computed(() => props.product.title || props.product.name || 'محصول بدون عنوان')
+const productImage = computed(() => props.product.image || props.product.primaryImage?.url || props.product.images?.[0]?.url || '/placeholder-product.jpg')
+const productSpecs = computed(() => props.product.specs || props.product.specifications || {})
+
+function isTierCurrent(tier, now = Date.now()) {
+  const validFrom = tier?.validFrom ? new Date(tier.validFrom).getTime() : Number.NEGATIVE_INFINITY
+  const validTo = tier?.validTo ? new Date(tier.validTo).getTime() : Number.POSITIVE_INFINITY
+  return (!Number.isFinite(validFrom) || validFrom <= now) && (!Number.isFinite(validTo) || validTo >= now)
+}
+
+const currentRetailPrice = computed(() => {
+  const directPrice = Number(props.product.finalPrice ?? props.product.price)
+  if (Number.isFinite(directPrice) && directPrice > 0) return directPrice
+  const tiers = Array.isArray(props.product.prices) ? props.product.prices : []
+  const tier = tiers.find((item) => {
+    const minQuantity = Number(item?.minQuantity ?? item?.minOrderQty ?? 1)
+    const maxQuantity = item?.maxQuantity == null ? Number.POSITIVE_INFINITY : Number(item.maxQuantity)
+    return minQuantity <= 1 && maxQuantity >= 1 && isTierCurrent(item) && Number(item?.price ?? item?.unitPrice) > 0
+  })
+  const price = Number(tier?.price ?? tier?.unitPrice)
+  return Number.isFinite(price) && price > 0 ? price : null
+})
+
+const salesModeLabel = computed(() => {
+  const tiers = Array.isArray(props.product.prices) ? props.product.prices : []
+  if (props.product.retailEnabled && currentRetailPrice.value != null) return 'قیمت خرده‌فروشی'
+  if (tiers.length > 0) return 'قیمت پله‌ای'
+  return 'استعلامی'
+})
+
+const priceLabel = computed(() => {
+  if (props.product.retailEnabled && currentRetailPrice.value != null) return formatPrice(currentRetailPrice.value)
+  const tiers = Array.isArray(props.product.prices) ? props.product.prices : []
+  const currentTier = tiers.find((tier) => isTierCurrent(tier))
+  const tierPrice = Number(currentTier?.unitPrice ?? currentTier?.price)
+  if (tiers.length > 0) return Number.isFinite(tierPrice) && tierPrice > 0 ? `از ${formatPrice(tierPrice)}` : 'قیمت پله‌ای'
+  return 'استعلامی'
+})
 
 const props = defineProps({
   skeleton: { type: Boolean, default: false },
@@ -124,14 +163,19 @@ const props = defineProps({
     default: () => ({
       id: '',
       name: '',
+      title: '',
       image: '',
-      price: 0,
-      finalPrice: 0,
+      images: [],
+      prices: [],
+      price: null,
+      finalPrice: null,
+      retailEnabled: false,
       discount: 0,
       rating: 0,
       reviewsCount: 0,
       company: null,
       specs: {},
+      specifications: {},
       isInWishlist: false
     })
   }
