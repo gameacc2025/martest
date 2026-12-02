@@ -1,23 +1,18 @@
 # PROJECT-WIDE-AUDIT-AND-REPAIR-2026-11-19
 
-## 2026-12-02 — CMS security and Magazine acceptance follow-up
+## 2026-12-02 — Current execution state — CMS, banners and storefront
 
-- **P1 — STORED XSS / NOT FIXED:** CMS article routes accept arbitrary HTML strings; article create/update persist content verbatim; public and preview projections return it; Website Magazine renders it with `v-html`. No sanitizer or malicious-HTML test was found in inspected paths. Treat as a release blocker. Add server-side allowlist sanitization and tests for event handlers, SVG and unsafe URL protocols; sanitize legacy/public/preview content and handle HTML/MARKDOWN/PLAIN explicitly.
-- **P1 — ARTICLE DETAIL/PREVIEW BROKEN / NOT FIXED:** `openArticle()` only changes local state and does not push the `mag-article` route, while the template renders detail only when `route.params.slug` exists. Preview sets `isPreview`, but the template does not branch on it. `currentArticle` only searches the first 50 list items while slug fetch stores the result separately. Add click-through, direct-link, preview and older-than-first-page regression tests; no `Magazine.test.js` currently exists.
-- **P2 — SEO/format incomplete:** Magazine does not consume the public API's `metaTitle`, `metaDescription`, `canonicalUrl` or `isIndexable`; it also renders all content formats with `v-html`.
-- **Issue #84:** reclassified PARTIAL, not deferred/complete. Public magazine list/detail routes and CMS APIs exist, but the security, navigation, preview, SEO and UI acceptance gaps remain.
-- **Verification:** source-only review; application code unchanged and local tests NOT RUN. Unchanged code passed CI, fresh PostgreSQL migration and Runtime/Browser gates on source-equivalent commit `b0c0cb7` (46906290063 / 46906290080 / 46906289659).
-
-## 2026-12-02 — REMOTE-SOURCE-AUDIT-01 — Prioritized findings
-
-- **Status:** PARTIAL — remote source inspection only; no application code changes or tests were run in this session.
-- **Current main:** `d990dc81c0a2fd1bca9d76d0ef257b618e81c8c8` (documentation-only commit); latest fully tested application code: `a7d05d66796569ad37f503ef5af0c6e974698c23`.
-- **P1 / NOT FIXED:** Banner publication can be performed through create/update permissions because the API accepts `status: PUBLISHED`; the permission seed has no `banners.publish` and the Admin status selector has no separate permission gate. Add a dedicated publish authorization path and tests before treating campaign management as secure.
-- **P1 / POLICY-GATED:** Retail cancellation, returns and refunds are not implemented in active retail services/routes. Prisma `ReturnRequest`/`RetailRefund` models and status enums exist, but the 14 backend retail module files do not reference them. Admin order oversight remains read-only. Do not invent cancellation/return/refund policy.
-- **P2 / INCOMPLETE:** Homepage fetches active campaign banners but only uses title/description; uploaded image, target URL and CTA are not rendered by the inspected Home component. Issue #85 remains open.
-- **P2 / BACKLOG:** Issue #87 remains open. No public brand directory, newsletter, testimonial/review, catalog-request or comparison API/page was found in the inspected repository tree. Issue #84's original deferred status is stale: `Magazine.vue`, `/magazine` and `/magazine/:slug`, published-only CMS article APIs and signed preview-token support already exist. Re-audit SEO and UI acceptance before closing the issue; do not rebuild the blog domain.
-- **NOT VERIFIED:** Local tests/builds, owner Windows checkout/Docker/PostgreSQL, live SMTP/Twilio/payment and production deployment. Remote source inspection is not a substitute for local execution.
-- **Next priority:** resolve banner publication authorization with an explicit least-privilege permission assignment, then continue policy-independent accessibility and storefront slices. Retail financial/cancellation actions and AuditLog retention remain owner/legal gated.
+- **Exact tested code SHA:** `e9762d73d2358e9343ad0c50ae724b2c8ea1e338`; all code changes were committed directly to existing `main`.
+- **P1 FIXED — Banner publishing:** `banners.publish` is separate from create/update; Admin role only is granted by seed. Create/update publishing is denied without the extra permission. Admin status controls follow the permission.
+- **P1 FIXED — CMS article publishing:** `cms.articles.publish` gates immediate/scheduled publication through create/update/status and revision restore. ADMIN receives it; Moderator does not receive it by default.
+- **P1 FIXED — Magazine route acceptance:** article cards navigate to the slug route; direct slug and preview-token routes render the fetched article. Added component regression tests for all three paths.
+- **P1 PARTIAL — Stored XSS:** Website Magazine sanitizes its HTML sink with a DOMParser allowlist and safe URL checks; PLAIN/MARKDOWN render as escaped text. The backend still persists and returns raw HTML, so server-side sanitization and every other consumer remain open. Do not close this security item yet.
+- **P2 FIXED — Magazine SEO:** applies editorial title/description, robots directives and canonical URL; previews are noindex and unsafe canonical protocols fall back safely.
+- **P2 FIXED — Campaign rendering:** Home uses active banner image, target URL and CTA label; external links open safely.
+- **P1 / OWNER-BLOCKED — Retail returns/cancellation/refunds:** no commercial policy inferred; wait for owner decision on return window, refund responsibility, cancellation penalty and stock disposition.
+- **P2 OPEN — Storefront issue #87:** brand directory, newsletter, testimonials/reviews, catalog requests and comparison.
+- **Verification:** CI [46921090231](https://github.com/actions/runs/46921090231) PASS (85 frontend/shared files; 1,956 backend tests; 18 architecture/session tests; all three builds). PostgreSQL [46921090360](https://github.com/actions/runs/46921090360) PASS. Runtime/Browser [46921090196](https://github.com/actions/runs/46921090196) PASS, including migrations/schema parity, seed idempotency, B2C order/payment/reservation, concurrency, CRM, notification and all-panel browser smoke tests.
+- **Still open:** server-side sanitizer; full route-wide accessibility/contrast/keyboard/zoom audit; owner-local environment; live providers/production; AuditLog retention/legal policy; retail financial/cancellation policy.
 
 ## 2026-11-29 — WEBSITE-THEME-ALPHA-01 — Repair translucent brand colors
 
