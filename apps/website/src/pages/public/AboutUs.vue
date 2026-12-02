@@ -3,6 +3,7 @@ import { ref, onMounted } from 'vue'
 import { productsApi } from '@telecom/api-client'
 import { useCmsStore } from '../../stores/cms'
 import { formatPrice } from '../../utils/helpers'
+import { sanitizeHtml } from '../../utils/sanitizeHtml'
 import Breadcrumb from 'primevue/breadcrumb'
 import WorkspacePageHeading from '@telecom/shared-ui/components/common/WorkspacePageHeading.vue'
 import Button from 'primevue/button'
@@ -122,7 +123,7 @@ function getProductImage(product) {
         </template>
       </WorkspacePageHeading>
 
-      <section class="about-section" v-if="pageContent" v-html="pageContent.content" aria-labelledby="about-content-title">
+      <section class="about-section" v-if="pageContent" v-html="sanitizeHtml(pageContent.content)" aria-labelledby="about-content-title">
       </section>
 
       <section class="about-section" v-else aria-labelledby="about-mission-title">

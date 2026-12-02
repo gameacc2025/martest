@@ -66,6 +66,7 @@ describe('Website About Us', () => {
     expect(wrapper.find('.about-product__image img').attributes('src')).toBe('/products/router-51.png')
     expect(wrapper.find('.about-values').exists()).toBe(true)
     expect(wrapper.find('.about-steps').exists()).toBe(true)
+    expect(wrapper.html()).not.toMatch(/onerror|onclick|<script/i)
   })
 
   it('does not display unverified demo statistics, team members, or partner lists', async () => {
@@ -112,4 +113,12 @@ describe('Website About Us', () => {
     expect(wrapper.find('.about-product__open').attributes('href')).toBe('product-details')
     expect(routerPush).not.toHaveBeenCalled()
   })
+})
+
+
+it('sanitizes CMS page HTML before it reaches the About Us HTML sink', () => {
+  const source = readFileSync(homePath.replace('AboutUs.test.js', 'AboutUs.vue'), 'utf8')
+  expect(source).toContain("import { sanitizeHtml } from '../../utils/sanitizeHtml'")
+  expect(source).toContain('v-html="sanitizeHtml(pageContent.content)"')
+  expect(source).not.toContain('v-html="pageContent.content"')
 })
