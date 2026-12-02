@@ -257,8 +257,8 @@
               <tr><th scope="row">برند</th><td v-for="product in compareItems" :key="product.id">{{ product.brand || '—' }}</td></tr>
               <tr><th scope="row">شناسه کالا</th><td v-for="product in compareItems" :key="product.id">{{ product.sku || product.catalogCode || '—' }}</td></tr>
               <tr><th scope="row">دسته‌بندی</th><td v-for="product in compareItems" :key="product.id">{{ product.category?.nameFa || product.category?.name || '—' }}</td></tr>
-              <tr><th scope="row">قیمت اعلام‌شده</th><td v-for="product in compareItems" :key="product.id">{{ product.price != null ? formatPrice(product.price) : 'قیمت با استعلام' }}</td></tr>
-              <tr><th scope="row">روش خرید</th><td v-for="product in compareItems" :key="product.id">{{ product.retailEnabled ? 'خرید خرده‌فروشی' : 'استعلام سازمانی' }}</td></tr>
+              <tr><th scope="row">قیمت اعلام‌شده</th><td v-for="product in compareItems" :key="product.id">{{ productPriceLabel(product) || 'قیمت با استعلام' }}</td></tr>
+              <tr><th scope="row">روش خرید</th><td v-for="product in compareItems" :key="product.id">{{ productSalesMode(product)?.label || '—' }}</td></tr>
             </tbody>
           </table>
         </div>
@@ -338,6 +338,7 @@ import Paginator from 'primevue/paginator'
 import Rating from 'primevue/rating'
 import Dialog from 'primevue/dialog'
 import ProductCard from '@telecom/shared-ui/components/products/ProductCard.vue'
+import { productPriceLabel, productSalesMode } from './homePresentation.js'
 
 const router = useRouter()
 const route = useRoute()

@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-const source = readFileSync(resolve(process.cwd(), 'apps/website/src/pages/public/Products.vue'), 'utf8')
+const sourcePath = [
+  resolve(process.cwd(), 'apps/website/src/pages/public/Products.vue'),
+  resolve(process.cwd(), 'src/pages/public/Products.vue'),
+].find(existsSync)
+if (!sourcePath) throw new Error('Could not locate the Website products page source file')
+const source = readFileSync(sourcePath, 'utf8')
 
 describe('Website public product comparison', () => {
   it('compares only already-loaded public product fields without persistence', () => {
@@ -12,7 +17,8 @@ describe('Website public product comparison', () => {
     expect(source).toContain('product.brand')
     expect(source).toContain('product.sku || product.catalogCode')
     expect(source).toContain('product.category?.nameFa || product.category?.name')
-    expect(source).toContain('product.price != null')
+    expect(source).toContain('productPriceLabel(product)')
+    expect(source).toContain('productSalesMode(product)')
     expect(source).toContain('در حساب کاربری ذخیره نمی‌شود')
     expect(source).not.toContain('localStorage')
     expect(source).not.toContain('sessionStorage')
