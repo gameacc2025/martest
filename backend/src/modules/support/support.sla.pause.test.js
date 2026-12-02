@@ -19,7 +19,16 @@ function injectMock(relativePath, exportsObj) {
 
 injectMock('../../config/db', {});
 injectMock('../notifications/notification.dispatch.service', { dispatchNotification: async () => ({}) });
+const auditPath = require.resolve('../audit/audit.service');
+const previousAudit = require.cache[auditPath];
+const auditCalls = [];
+require.cache[auditPath] = new Module(auditPath);
+require.cache[auditPath].exports = {
+  recordAuditLogExplicit: async (entry) => { auditCalls.push(entry); return { id: auditCalls.length }; },
+};
+require.cache[auditPath].loaded = true;
 const service = require('./support.service');
+test.after(() => { if (previousAudit) require.cache[auditPath] = previousAudit; else delete require.cache[auditPath]; });
 
 const calendar = {
   timezone: 'UTC',
@@ -88,11 +97,18 @@ test('calculateWorkingMinutesBetween excludes nights and non-working days', () =
 
 test('active SLA pause freezes both displayed deadlines by working time', async () => {
   const { prisma } = makePrisma();
+  auditCalls.length = 0;
   // Pause at 10:00 UTC (within working hours 09:00-18:00)
   const pausedAt = new Date('2026-11-16T10:00:00.000Z');
   // Now at 11:00 UTC (1 hour of paused working time elapsed)
   const now = new Date('2026-11-16T11:00:00.000Z');
   await service.pauseSla(prisma, 51, 7, 'Waiting for customer', pausedAt);
+  assert.equal(auditCalls.length, 1);
+  assert.equal(auditCalls[0].action, 'SUPPORT_SLA_PAUSED');
+  assert.equal(auditCalls[0].actorUserId, 7);
+  assert.equal(auditCalls[0].tx, prisma);
+  assert.deepEqual(auditCalls[0].after, { slaPaused: true });
+  assert.equal(JSON.stringify(auditCalls[0]).includes('Waiting for customer'), false);
 
   const details = await service.getSlaDetails(prisma, 51, { id: 7, accessType: 'STAFF' }, now);
   assert.equal(details.isPaused, true);
@@ -105,6 +121,7 @@ test('active SLA pause freezes both displayed deadlines by working time', async 
 
 test('resume SLA persists the paused working minutes into both due dates', async () => {
   const { prisma, ticket, events } = makePrisma();
+  auditCalls.length = 0;
   const pausedAt = new Date('2026-11-16T10:00:00.000Z');
   const resumedAt = new Date('2026-11-16T11:00:00.000Z');
   await service.pauseSla(prisma, 51, 7, 'Waiting for customer', pausedAt);
@@ -115,6 +132,10 @@ test('resume SLA persists the paused working minutes into both due dates', async
   assert.equal(ticket.resolveDueAt.getTime(), new Date('2026-11-16T18:00:00.000Z').getTime());
   assert.equal(events.at(-1).eventType, 'SLA_RESUMED');
   assert.equal(events.at(-1).payload.pausedWorkingMinutes, 60);
+  assert.deepEqual(auditCalls.map((entry) => entry.action), ['SUPPORT_SLA_PAUSED', 'SUPPORT_SLA_RESUMED']);
+  assert.equal(auditCalls.every((entry) => entry.tx === prisma && entry.actorUserId === 7), true);
+  assert.deepEqual(auditCalls[1].after, { slaPaused: false, pausedWorkingMinutes: 60 });
+  assert.equal(JSON.stringify(auditCalls).includes('Customer replied'), false);
 
   const details = await service.getSlaDetails(prisma, 51, { id: 7, accessType: 'STAFF' }, resumedAt);
   assert.equal(details.isPaused, false);

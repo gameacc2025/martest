@@ -472,7 +472,7 @@ async function pauseSla(prismaClient, ticketId, userId, reason, now = new Date()
     if (await getActiveSlaPause(tx, ticketId)) {
       fail(409, 'SUPPORT_SLA_ALREADY_PAUSED', 'SLA این تیکت از قبل متوقف شده است.');
     }
-    return tx.supportEvent.create({
+    const event = await tx.supportEvent.create({
       data: {
         ticketId,
         actorUserId: userId,
@@ -482,6 +482,18 @@ async function pauseSla(prismaClient, ticketId, userId, reason, now = new Date()
         payload: { reason: String(reason).slice(0, 500) },
       },
     });
+    await recordAuditLogExplicit({
+      tx,
+      actorUserId: userId,
+      actorAccessType: 'STAFF',
+      companyId: null,
+      action: AUDIT_ACTIONS.SUPPORT_SLA_PAUSED,
+      entityType: 'SupportTicket',
+      entityId: ticketId,
+      after: { slaPaused: true },
+      metadata: { occurredAt: now.toISOString() },
+    });
+    return event;
   };
   return typeof prismaClient.$transaction === 'function'
     ? prismaClient.$transaction(execute)
@@ -519,7 +531,7 @@ async function resumeSla(prismaClient, ticketId, userId, reason, now = new Date(
       await tx.supportTicket.update({ where: { id: ticketId }, data: update });
     }
 
-    return tx.supportEvent.create({
+    const event = await tx.supportEvent.create({
       data: {
         ticketId,
         actorUserId: userId,
@@ -529,6 +541,19 @@ async function resumeSla(prismaClient, ticketId, userId, reason, now = new Date(
         payload: { reason: String(reason).slice(0, 500), pausedWorkingMinutes },
       },
     });
+    await recordAuditLogExplicit({
+      tx,
+      actorUserId: userId,
+      actorAccessType: 'STAFF',
+      companyId: null,
+      action: AUDIT_ACTIONS.SUPPORT_SLA_RESUMED,
+      entityType: 'SupportTicket',
+      entityId: ticketId,
+      before: { slaPaused: true },
+      after: { slaPaused: false, pausedWorkingMinutes },
+      metadata: { occurredAt: now.toISOString() },
+    });
+    return event;
   };
   return typeof prismaClient.$transaction === 'function'
     ? prismaClient.$transaction(execute)

@@ -28,6 +28,8 @@ test('inquiry, support, and CMS FAQ lifecycle actions remain centrally registere
     'SUPPORT_MESSAGE_CREATED',
     'SUPPORT_TICKET_STATUS_CHANGED',
     'SUPPORT_TICKET_ASSIGNED',
+    'SUPPORT_SLA_PAUSED',
+    'SUPPORT_SLA_RESUMED',
     'CMS_FAQ_CREATED',
     'CMS_FAQ_UPDATED',
     'CMS_FAQ_DELETED',
