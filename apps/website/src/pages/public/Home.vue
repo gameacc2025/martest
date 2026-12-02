@@ -30,6 +30,9 @@ const slides = [
   { title: 'تأمین سازمانی', headline: 'تأمین پروژه را<br>از مسیر استعلام پیگیری کنید', description: 'ثبت درخواست جدید از پنل شرکت انجام می‌شود؛ پاسخ تأمین‌کنندگان را از مسیر استعلام پیگیری کنید.', brand: 'B2B', product: 'تأمین سازمانی' },
 ]
 const activeBanner = computed(() => banners.value[activeSlide.value] || null)
+const activeBannerTarget = computed(() => activeBanner.value?.targetUrl || '/products')
+const activeBannerExternal = computed(() => /^https:\/\//i.test(activeBannerTarget.value))
+const activeBannerInternalTarget = computed(() => activeBannerTarget.value.startsWith('/') ? activeBannerTarget.value : '/products')
 const activeSlideContent = computed(() => {
   const fallback = slides[activeSlide.value % slides.length]
   const banner = activeBanner.value
@@ -179,10 +182,25 @@ onUnmounted(() => { if (slideTimer) clearInterval(slideTimer) })
       <div class="tag">{{ activeSlideContent.title }}</div>
       <h1 v-html="activeSlideContent.headline"></h1>
       <p>{{ activeSlideContent.description }}</p>
-      <div class="cta2"><router-link class="btn b1" :to="{ name: 'my-inquiries' }">پیگیری استعلام‌ها</router-link><router-link class="btn b2" :to="{ name: 'products' }">مشاهده همه محصولات</router-link></div>
+      <div class="cta2">
+        <a v-if="activeBanner?.targetUrl && activeBannerExternal" class="btn b1" :href="activeBannerTarget" target="_blank" rel="noopener noreferrer">{{ activeBanner.ctaLabel || 'مشاهده کمپین' }}</a>
+        <router-link v-else-if="activeBanner" class="btn b1" :to="activeBannerInternalTarget">{{ activeBanner.ctaLabel || 'مشاهده کمپین' }}</router-link>
+        <router-link v-else class="btn b1" :to="{ name: 'my-inquiries' }">پیگیری استعلام‌ها</router-link>
+        <router-link class="btn b2" :to="{ name: 'products' }">مشاهده همه محصولات</router-link>
+      </div>
     </div>
     </Transition>
-    <router-link v-if="featuredProduct" class="feat" :to="productLink(featuredProduct)">
+    <router-link v-if="activeBanner?.imageUrl && !activeBannerExternal" class="feat hero-banner-card" :to="activeBannerInternalTarget">
+      <div class="img"><img :src="activeBanner.imageUrl" :alt="activeBanner.title || 'تصویر کمپین'" /></div>
+      <h3>{{ activeBanner.title }}</h3><small>{{ activeBanner.description || 'برای مشاهده جزئیات کمپین کلیک کنید.' }}</small>
+      <div class="row"><b>{{ activeBanner.ctaLabel || 'مشاهده کمپین' }}</b><span class="btn b1" style="padding:8px 16px">مشاهده</span></div>
+    </router-link>
+    <a v-else-if="activeBanner?.imageUrl && activeBannerExternal" class="feat hero-banner-card" :href="activeBannerTarget" target="_blank" rel="noopener noreferrer">
+      <div class="img"><img :src="activeBanner.imageUrl" :alt="activeBanner.title || 'تصویر کمپین'" /></div>
+      <h3>{{ activeBanner.title }}</h3><small>{{ activeBanner.description || 'برای مشاهده جزئیات کمپین کلیک کنید.' }}</small>
+      <div class="row"><b>{{ activeBanner.ctaLabel || 'مشاهده کمپین' }}</b><span class="btn b1" style="padding:8px 16px">مشاهده</span></div>
+    </a>
+    <router-link v-else-if="featuredProduct" class="feat" :to="productLink(featuredProduct)">
       <div class="img"><img v-if="productImage(featuredProduct)" :src="productImage(featuredProduct)" :alt="productTitle(featuredProduct)"><span v-else>{{ productBrand(featuredProduct) }}</span></div>
       <h3>{{ productTitle(featuredProduct) }}</h3><small>{{ productCategory(featuredProduct) }}</small>
       <div class="row"><b>{{ productPrice(featuredProduct) }}</b><span class="btn b1" style="padding:8px 16px">مشاهده</span></div>
