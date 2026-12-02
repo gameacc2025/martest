@@ -200,7 +200,7 @@ Public marketplace GET routes; nested management routes inherit authentication a
 | Method | Full path | Route guard / scope |
 |---|---|---|
 | GET | `/api/v1/products` | `Public` |
-| GET | `/api/v1/products/brands` | `Public; aggregates published public products from active sellers only` |
+| GET | `/api/v1/products/brands` | `Public` |
 | GET | `/api/v1/products/:id/price-history` | `Public` |
 | GET | `/api/v1/products/:id/similar` | `Public` |
 | GET | `/api/v1/products/:id` | `Public` |
