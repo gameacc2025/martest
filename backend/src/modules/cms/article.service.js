@@ -2,6 +2,7 @@ const prisma = require('../../config/db');
 const { AppError } = require('../../utils/error');
 const { recordAuditLogExplicit } = require('../audit/audit.service');
 const { AUDIT_ACTIONS } = require('../audit/audit.events');
+const { sanitizeArticleContent, sanitizeArticleForDelivery } = require('./article-content.sanitizer');
 
 const PUBLIC_STATUS = 'PUBLISHED';
 
@@ -173,7 +174,7 @@ async function listPublic({ page = 1, limit = 10, category, tag, type, search, f
     prisma.article.count({ where }),
   ]);
 
-  return { data, meta: { page, limit, total, totalPages: Math.ceil(total / limit) } };
+  return { data: data.map(sanitizeArticleForDelivery), meta: { page, limit, total, totalPages: Math.ceil(total / limit) } };
 }
 
 async function getPublicBySlug(slug) {
@@ -182,7 +183,7 @@ async function getPublicBySlug(slug) {
     select: articleSelectPublic(),
   });
   if (!article) throw new AppError('مقاله یافت نشد.', 404, true, 'ARTICLE_NOT_FOUND');
-  return article;
+  return sanitizeArticleForDelivery(article);
 }
 
 async function getPublicById(id) {
@@ -191,7 +192,7 @@ async function getPublicById(id) {
     select: articleSelectPublic(),
   });
   if (!article) throw new AppError('مقاله یافت نشد.', 404, true, 'ARTICLE_NOT_FOUND');
-  return article;
+  return sanitizeArticleForDelivery(article);
 }
 
 async function listAdmin({ page = 1, limit = 20, search = '', status, type, authorUserId } = {}) {
@@ -233,7 +234,7 @@ async function createArticle(data, authorUserId) {
     slug,
     title: data.title.trim(),
     excerpt: data.excerpt?.trim() || null,
-    content: data.content,
+    content: sanitizeArticleContent(data.content, data.contentFormat || 'HTML'),
     contentFormat: data.contentFormat || 'HTML',
     type: data.type || 'ARTICLE',
     status: data.status || 'DRAFT',
@@ -296,7 +297,14 @@ async function updateArticle(id, data, editorUserId) {
 
   for (const field of allowedFields) {
     if (data[field] !== undefined) {
-      if (field === 'scheduledAt') {
+      if (field === 'content') {
+        updateData.content = sanitizeArticleContent(data.content, data.contentFormat || existing.contentFormat || 'HTML');
+      } else if (field === 'contentFormat') {
+        updateData.contentFormat = data.contentFormat;
+        if (data.content === undefined && data.contentFormat === 'HTML') {
+          updateData.content = sanitizeArticleContent(existing.content, 'HTML');
+        }
+      } else if (field === 'scheduledAt') {
         updateData[field] = data[field] ? new Date(data[field]) : null;
       } else if (typeof data[field] === 'string') {
         updateData[field] = data[field].trim() || null;
@@ -468,7 +476,8 @@ async function restoreRevision(articleId, revisionNo, editorUserId) {
     const updateData = {};
     for (const field of allowedFields) {
       if (snapshot[field] !== undefined) {
-        if (field === 'scheduledAt') updateData[field] = snapshot[field] ? new Date(snapshot[field]) : null;
+        if (field === 'content') updateData.content = sanitizeArticleContent(snapshot.content, snapshot.contentFormat || 'HTML');
+        else if (field === 'scheduledAt') updateData[field] = snapshot[field] ? new Date(snapshot[field]) : null;
         else if (typeof snapshot[field] === 'string') updateData[field] = snapshot[field].trim() || null;
         else updateData[field] = snapshot[field];
       }

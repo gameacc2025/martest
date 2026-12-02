@@ -1,6 +1,7 @@
 const service = require('./article.service');
 const previewService = require('./preview.service');
 const { success } = require('../../utils/success');
+const { sanitizeArticleForDelivery } = require('./article-content.sanitizer');
 
 async function listPublic(request, reply) {
   const { page, limit, category, tag, type, search, featured } = request.query;
@@ -83,7 +84,7 @@ async function getByPreviewToken(request, reply) {
     return reply.code(404).send(success({ message: 'پیش‌نمایش نامعتبر یا منقضی شده است.' }));
   }
   // Return full article data (including draft content)
-  return reply.send(success(article));
+  return reply.send(success(sanitizeArticleForDelivery(article)));
 }
 
 module.exports = {

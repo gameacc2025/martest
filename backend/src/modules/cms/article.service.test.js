@@ -334,3 +334,54 @@ test('generateUniqueSlug respects the public article route length limit', async 
   assert.ok(Array.from(slug).length <= 220);
   assert.ok(slug.length > 0);
 });
+
+
+test('createArticle sanitizes HTML before persistence and revision snapshot creation', async () => {
+  calls.articleCreate.length = 0;
+  calls.revisionCreate.length = 0;
+
+  await articleService.createArticle({
+    title: 'Sanitized article',
+    content: '<p onclick="x">safe<script>alert(1)</script></p>',
+    contentFormat: 'HTML',
+  }, 12);
+
+  assert.equal(calls.articleCreate.at(-1).data.content, '<p>safe</p>');
+  assert.equal(calls.revisionCreate.at(-1).data.snapshot.content, '<p>safe</p>');
+});
+
+test('updateArticle sanitizes HTML before persistence and revision snapshot creation', async () => {
+  calls.articleUpdate.length = 0;
+  calls.revisionCreate.length = 0;
+  fx.articleById = { id: 5, slug: 'old-title', title: 'Old title', status: 'DRAFT', content: '<p>old</p>', contentFormat: 'HTML' };
+
+  await articleService.updateArticle(5, {
+    content: '<p onmouseover="x">new<script>alert(1)</script></p>',
+    contentFormat: 'HTML',
+  }, 42);
+
+  assert.equal(calls.articleUpdate.at(-1).data.content, '<p>new</p>');
+  assert.equal(calls.revisionCreate.at(-1).data.snapshot.content, '<p>new</p>');
+});
+
+test('restoreRevision sanitizes legacy HTML from the selected revision before restoring it', async () => {
+  calls.articleUpdate.length = 0;
+  fx.revision = {
+    articleId: 5,
+    revisionNo: 3,
+    changeNote: 'legacy unsafe HTML',
+    snapshot: {
+      title: 'Old title',
+      content: '<p onerror="x">restored<script>alert(1)</script></p>',
+      contentFormat: 'HTML',
+      status: 'DRAFT',
+    },
+  };
+
+  try {
+    await articleService.restoreRevision(5, 3, 42);
+    assert.equal(calls.articleUpdate.at(-1).data.content, '<p>restored</p>');
+  } finally {
+    fx.revision = null;
+  }
+});
