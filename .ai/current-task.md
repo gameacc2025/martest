@@ -1,5 +1,13 @@
 # PROJECT-WIDE-AUDIT-AND-REPAIR-2026-11-19
 
+## 2026-12-02 — CMS security and Magazine acceptance follow-up
+
+- **P1 — STORED XSS / NOT FIXED:** CMS article routes accept arbitrary HTML strings; article create/update persist content verbatim; public and preview projections return it; Website Magazine renders it with `v-html`. No sanitizer or malicious-HTML test was found in inspected paths. Treat as a release blocker. Add server-side allowlist sanitization and tests for event handlers, SVG and unsafe URL protocols; sanitize legacy/public/preview content and handle HTML/MARKDOWN/PLAIN explicitly.
+- **P1 — ARTICLE DETAIL/PREVIEW BROKEN / NOT FIXED:** `openArticle()` only changes local state and does not push the `mag-article` route, while the template renders detail only when `route.params.slug` exists. Preview sets `isPreview`, but the template does not branch on it. `currentArticle` only searches the first 50 list items while slug fetch stores the result separately. Add click-through, direct-link, preview and older-than-first-page regression tests; no `Magazine.test.js` currently exists.
+- **P2 — SEO/format incomplete:** Magazine does not consume the public API's `metaTitle`, `metaDescription`, `canonicalUrl` or `isIndexable`; it also renders all content formats with `v-html`.
+- **Issue #84:** reclassified PARTIAL, not deferred/complete. Public magazine list/detail routes and CMS APIs exist, but the security, navigation, preview, SEO and UI acceptance gaps remain.
+- **Verification:** source-only review; application code unchanged and local tests NOT RUN. Unchanged code passed CI, fresh PostgreSQL migration and Runtime/Browser gates on source-equivalent commit `b0c0cb7` (46906290063 / 46906290080 / 46906289659).
+
 ## 2026-12-02 — REMOTE-SOURCE-AUDIT-01 — Prioritized findings
 
 - **Status:** PARTIAL — remote source inspection only; no application code changes or tests were run in this session.

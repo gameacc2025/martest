@@ -46,6 +46,15 @@ Detailed change history and per-slice evidence: `.ai/WORKLOG.md`. Current execut
 - **P2 — Storefront backlog:** issue #87 remains open; public brand directory, newsletter, reviews/testimonials, catalog request and comparison APIs/pages were not found in the inspected tree. Issue #84's old deferred status is stale: public Magazine list/detail routes and published-only CMS article APIs already exist; verify SEO/UI acceptance before closing it.
 - **Verification boundary:** remote source inspection only; tests/builds NOT RUN in this session. Clone/local execution was unavailable (DNS resolution for github.com failed). Existing code SHA `a7d05d6` has passing CI, migration and runtime/browser runs above.
 
+## 2026-12-02 — CMS security and Magazine acceptance follow-up
+
+- **P1 — STORED XSS / NOT FIXED:** article API accepts arbitrary HTML; service persists and returns it; Website Magazine renders it via `v-html`. No sanitizer or malicious-HTML test was found. Block unsafe publication until server-side allowlist sanitization covers create/update, legacy public responses and preview.
+- **P1 — Magazine detail/preview broken:** `openArticle()` does not navigate to the slug route; detail rendering depends on `route.params.slug`; preview sets `isPreview` but the template does not use it; slug lookup result is stored separately from the list used by `currentArticle`. Add focused click/deep-link/preview tests.
+- **P2 — SEO/content format:** public article API returns SEO metadata, but Magazine does not apply it; content format is not handled before `v-html`.
+- **Issue #84:** PARTIAL, not deferred or complete. Public list/detail APIs and Magazine routes exist; security/navigation/preview/SEO acceptance remains open. No dedicated `Magazine.test.js` exists.
+- **Verification:** source audit only; application code unchanged. The unchanged application passed CI, migrations and Runtime/Browser on `b0c0cb7` (46906290063, 46906290080, 46906289659).
+
+
 ## Remaining work / release gates
 
 1. **F2 reporting — PARTIAL:** current reports are all-time. Do not invent a date-window/timezone contract or production latency/memory SLO; obtain approved semantics and thresholds before implementation.
