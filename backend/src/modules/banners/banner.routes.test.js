@@ -88,6 +88,7 @@ test('staff with banners.create can create a valid banner', async () => {
 });
 
 test('staff cannot publish a banner with create permission alone', async () => {
+  calls.create = undefined;
   const app = await buildApp();
   const response = await app.inject({
     method: 'POST',
@@ -114,6 +115,7 @@ test('staff with banners.create and banners.publish can create a published banne
 });
 
 test('staff cannot publish a banner through update permission alone', async () => {
+  calls.update = undefined;
   const app = await buildApp();
   const response = await app.inject({
     method: 'PATCH',
