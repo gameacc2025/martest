@@ -2,6 +2,7 @@
 import { computed, ref, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCmsStore } from '../../stores/cms'
+import { renderArticleContent } from '../../utils/sanitizeHtml'
 
 const route = useRoute()
 const router = useRouter()
@@ -38,6 +39,7 @@ function mapArticle(article) {
     kind: catInfo.kind,
     icon: catInfo.icon,
     tone: catInfo.tone,
+    content: typeof article.content === 'string' ? article.content : article.content == null ? '' : JSON.stringify(article.content),
     readTime: getReadTime(article.content),
     excerpt: article.excerpt || '',
   }
@@ -68,7 +70,6 @@ const paginatedArticles = computed(() => {
 const totalPagesComputed = computed(() => Math.ceil(filteredArticles.value.length / articlesPerPage))
 
 const articleDetail = ref(null)
-const showDetail = ref(false)
 
 async function loadData() {
   loading.value = true
@@ -89,14 +90,16 @@ async function loadData() {
 }
 
 function openArticle(article) {
-  articleDetail.value = article
-  showDetail.value = true
-  window.scrollTo({ top: 0, behavior: 'smooth' })
+  if (!article?.slug) return
+  router.push({ name: 'mag-article', params: { slug: article.slug } })
 }
 
 function closeDetail() {
-  showDetail.value = false
   articleDetail.value = null
+}
+
+function renderContent(article) {
+  return renderArticleContent(article)
 }
 
 function formatDate(dateStr) {
@@ -126,63 +129,43 @@ function getRelatedArticles(article) {
     .slice(0, 3)
 }
 
-onMounted(() => {
-  loadData()
-  if (route.params.token) {
-    // Preview mode
-    isPreview.value = true
-    cmsStore.fetchArticleByPreviewToken(route.params.token).then(article => {
-      if (article) {
-        articleDetail.value = mapArticle(article)
-        showDetail.value = true
-        window.scrollTo({ top: 0, behavior: 'smooth' })
-      } else {
-        router.push({ name: 'magazine' })
-      }
-    }).catch(() => {
-      router.push({ name: 'magazine' })
-    })
-  } else if (route.params.slug) {
-    const slug = route.params.slug
-    cmsStore.fetchArticleBySlug(slug).then(article => {
-      openArticle(article)
-    }).catch(() => {
-      router.push({ name: 'magazine' })
-    })
-  }
-})
+onMounted(loadData)
 
-watch(() => route.params.token, (newToken) => {
-  if (newToken) {
-    isPreview.value = true
-    cmsStore.fetchArticleByPreviewToken(newToken).then(article => {
-      if (article) {
-        articleDetail.value = mapArticle(article)
-        showDetail.value = true
-      } else {
-        router.push({ name: 'magazine' })
+watch(
+  () => [route.params.token, route.params.slug],
+  async ([token, slug]) => {
+    isPreview.value = Boolean(token);
+    articleDetail.value = null;
+    if (token) {
+      try {
+        const article = await cmsStore.fetchArticleByPreviewToken(token);
+        if (route.params.token === token && article) {
+          articleDetail.value = mapArticle(article);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else if (route.params.token === token) {
+          await router.replace({ name: 'magazine' });
+        }
+      } catch {
+        if (route.params.token === token) await router.replace({ name: 'magazine' });
       }
-    }).catch(() => {
-      router.push({ name: 'magazine' })
-    })
-  } else {
-    isPreview.value = false
-    closeDetail()
-  }
-})
-
-watch(() => route.params.slug, (newSlug) => {
-  if (newSlug && !route.params.token) {
-    cmsStore.fetchArticleBySlug(newSlug).then(article => {
-      articleDetail.value = mapArticle(article)
-      showDetail.value = true
-    }).catch(() => {
-      router.push({ name: 'magazine' })
-    })
-  } else if (!newSlug && !route.params.token) {
-    closeDetail()
-  }
-})
+      return;
+    }
+    if (slug) {
+      try {
+        const article = await cmsStore.fetchArticleBySlug(slug);
+        if (route.params.slug === slug && article) {
+          articleDetail.value = mapArticle(article);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else if (route.params.slug === slug) {
+          await router.replace({ name: 'magazine' });
+        }
+      } catch {
+        if (route.params.slug === slug) await router.replace({ name: 'magazine' });
+      }
+    }
+  },
+  { immediate: true },
+)
 
 watch(() => activeCategory.value, () => {
   currentPage.value = 1
@@ -194,12 +177,9 @@ watch(() => searchQuery.value, () => {
 
 const featuredArticles = computed(() => mappedArticles.value.slice(0, 3))
 
-const currentArticle = computed(() => {
-  if (!route.params.slug) return null
-  return mappedArticles.value.find(a => a.slug === route.params.slug) || null
-})
+const currentArticle = computed(() => articleDetail.value || mappedArticles.value.find(a => a.slug === route.params.slug) || null)
 
-const isArticle = computed(() => Boolean(route.params.slug))
+const isArticle = computed(() => Boolean(route.params.slug || route.params.token))
 
 const relatedArticles = computed(() => {
   if (!currentArticle.value) return []
@@ -274,7 +254,7 @@ function openMagazine() {
               <div class="mag-detail-content">
                 <div class="mag-detail-meta"><span class="mag-category">{{ currentArticle.category }}</span><span><i class="pi pi-clock"></i>{{ currentArticle.readTime }} مطالعه</span></div>
                 <h2>{{ currentArticle.title }}</h2><p class="mag-detail-lead">{{ currentArticle.excerpt }}</p>
-                <div class="mag-article-prose" v-html="currentArticle.content"></div>
+                <div class="mag-article-prose" v-html="renderContent(currentArticle)"></div>
                 <div class="mag-detail-cta"><div><strong>برای تأمین تجهیزات پروژه آماده‌اید؟</strong><span>محصولات و تأمین‌کنندگان را در بازارگاه بررسی کنید.</span></div><router-link :to="{ name: 'products' }">مشاهده محصولات <i class="pi pi-arrow-left"></i></router-link></div>
               </div>
             </article>
