@@ -19,6 +19,8 @@ let auditError = null;
 
 const mockPrisma = {
   page: {
+    findMany: async (args) => [{ ...existingPage }],
+    findFirst: async (args) => ({ ...existingPage }),
     findUnique: async (args) => {
       calls.findUnique.push(args);
       return { ...existingPage };
@@ -124,5 +126,42 @@ test('page mutation propagates audit failure so transaction can roll back', asyn
     assert.equal(auditCalls.length, 1);
   } finally {
     auditError = null;
+  }
+});
+
+
+test('createPage sanitizes HTML before persistence and audit snapshot', async () => {
+  calls.create.length = 0;
+  auditCalls.length = 0;
+  await pageService.createPage({
+    slug: 'contact',
+    title: 'Contact',
+    content: '<p onclick="x">safe<script>alert(1)</script></p>',
+    contentFormat: 'HTML',
+  }, 31);
+  assert.equal(calls.create.at(-1).data.content, '<p>safe</p>');
+  assert.equal(auditCalls.at(-1).after.content, '<p>safe</p>');
+});
+
+test('updatePage sanitizes HTML before persistence and audit snapshot', async () => {
+  calls.update.length = 0;
+  auditCalls.length = 0;
+  await pageService.updatePage(7, {
+    content: '<p onerror="x">updated<script>alert(1)</script></p>',
+    contentFormat: 'HTML',
+  }, 42);
+  assert.equal(calls.update.at(-1).data.content, '<p>updated</p>');
+  assert.equal(auditCalls.at(-1).after.content, '<p>updated</p>');
+});
+
+test('public page lookup sanitizes legacy stored HTML before delivery', async () => {
+  const original = existingPage.content;
+  existingPage.content = '<p onmouseover="x">public<script>alert(1)</script></p>';
+  try {
+    const page = await pageService.getPublicBySlug('about');
+    assert.equal(page.content, '<p>public</p>');
+    assert.equal(existingPage.content, '<p onmouseover="x">public<script>alert(1)</script></p>');
+  } finally {
+    existingPage.content = original;
   }
 });

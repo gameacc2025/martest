@@ -2,6 +2,7 @@ const prisma = require('../../config/db');
 const { AppError } = require('../../utils/error');
 const { recordAuditLogExplicit } = require('../audit/audit.service');
 const { AUDIT_ACTIONS } = require('../audit/audit.events');
+const { sanitizeArticleContent, sanitizeArticleForDelivery } = require('./article-content.sanitizer');
 
 const PAGE_SLUGS = ['about', 'contact', 'terms', 'privacy', 'faq'];
 
@@ -38,11 +39,12 @@ function pageSelectAdmin() {
 }
 
 async function listPublic() {
-  return prisma.page.findMany({
+  const pages = await prisma.page.findMany({
     where: { isActive: true, slug: { in: PAGE_SLUGS } },
     orderBy: { slug: 'asc' },
     select: pageSelectPublic(),
   });
+  return Promise.all(pages.map(sanitizeArticleForDelivery));
 }
 
 async function getPublicBySlug(slug) {
@@ -51,7 +53,7 @@ async function getPublicBySlug(slug) {
     select: pageSelectPublic(),
   });
   if (!page) throw new AppError('صفحه یافت نشد.', 404, true, 'PAGE_NOT_FOUND');
-  return page;
+  return sanitizeArticleForDelivery(page);
 }
 
 async function listAdmin({ page = 1, limit = 50, search = '', isActive } = {}) {
@@ -102,7 +104,7 @@ async function createPage(data, actorUserId) {
       data: {
         slug: data.slug,
         title: data.title.trim(),
-        content: data.content,
+        content: sanitizeArticleContent(data.content, data.contentFormat || 'HTML'),
         contentFormat: data.contentFormat || 'HTML',
         metaTitle: data.metaTitle?.trim() || null,
         metaDescription: data.metaDescription?.trim() || null,
@@ -132,8 +134,15 @@ async function updatePage(id, data, actorUserId) {
     const existing = await getAdminById(id, tx);
     const updateData = {};
     if (data.title !== undefined) updateData.title = data.title.trim();
-    if (data.content !== undefined) updateData.content = data.content;
-    if (data.contentFormat !== undefined) updateData.contentFormat = data.contentFormat;
+    if (data.content !== undefined) {
+      updateData.content = sanitizeArticleContent(data.content, data.contentFormat || existing.contentFormat || 'HTML');
+    }
+    if (data.contentFormat !== undefined) {
+      updateData.contentFormat = data.contentFormat;
+      if (data.content === undefined && data.contentFormat === 'HTML') {
+        updateData.content = sanitizeArticleContent(existing.content, 'HTML');
+      }
+    }
     if (data.metaTitle !== undefined) updateData.metaTitle = data.metaTitle?.trim() || null;
     if (data.metaDescription !== undefined) updateData.metaDescription = data.metaDescription?.trim() || null;
     if (data.canonicalUrl !== undefined) updateData.canonicalUrl = data.canonicalUrl?.trim() || null;

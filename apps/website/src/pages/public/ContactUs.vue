@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useCmsStore } from '../../stores/cms'
-import { sanitizeHtml } from '../../utils/sanitizeHtml'
+import { renderArticleContent } from '../../utils/sanitizeHtml'
 import { contactApi } from '@telecom/api-client'
 import { useToast } from 'primevue/usetoast'
 
@@ -223,7 +223,7 @@ async function handleSubmit() {
     <section v-if="pageContent" class="contact-cms-content" aria-labelledby="contact-info-title">
       <div class="ds-container ds-stack">
         <h2 id="contact-info-title" class="ds-h2">اطلاعات تماس</h2>
-        <div class="ds-prose" v-html="sanitizeHtml(pageContent.content)"></div>
+        <div class="ds-prose" v-html="renderArticleContent(pageContent)"></div>
       </div>
     </section>
 
