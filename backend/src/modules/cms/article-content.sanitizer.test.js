@@ -11,9 +11,9 @@ test('article sanitizer preserves editorial formatting and removes executable ma
     '<h2 onclick="alert(1)">Safe</h2><p><strong>Text</strong><script>alert(2)</script><img src="/cover.jpg" onerror="alert(3)"></p>',
   );
 
-  assert.match(output, /<h2>Safe<\\/h2>/);
-  assert.match(output, /<strong>Text<\\/strong>/);
-  assert.match(output, /src="\\/cover.jpg"/);
+  assert.ok(output.includes('<h2>Safe</h2>'));
+  assert.ok(output.includes('<strong>Text</strong>'));
+  assert.ok(output.includes('src="/cover.jpg"'));
   assert.doesNotMatch(output, /onclick|onerror|script|alert/i);
 });
 
@@ -30,15 +30,15 @@ test('article sanitizer drops SVG, embedded documents, styles and their descenda
 
 test('article sanitizer rejects dangerous, protocol-relative and backslash-normalized URLs', () => {
   const output = sanitizeArticleHtml(
-    '<a href="javascript:alert(1)">js</a><a href="//evil.example">protocol</a><a href="/\\\\evil.example">backslash</a><img src="data:text/html,x"><a href="https://safe.example" target="_blank">safe</a>',
+    '<a href="javascript:alert(1)">js</a><a href="//evil.example">protocol</a><a href="/\\evil.example">backslash</a><img src="data:text/html,x"><a href="https://safe.example" target="_blank">safe</a>',
   );
 
-  assert.match(output, /<a>js<\\/a>/);
-  assert.match(output, /<a>protocol<\\/a>/);
-  assert.match(output, /<a>backslash<\\/a>/);
-  assert.match(output, /href="https:\\/\\/safe.example"/);
-  assert.match(output, /rel="noopener noreferrer"/);
-  assert.doesNotMatch(output, /javascript:|data:|evil\\.example/i);
+  assert.ok(output.includes('<a>js</a>'));
+  assert.ok(output.includes('<a>protocol</a>'));
+  assert.ok(output.includes('<a>backslash</a>'));
+  assert.ok(output.includes('href="https://safe.example"'));
+  assert.ok(output.includes('rel="noopener noreferrer"'));
+  assert.doesNotMatch(output, /javascript:|data:|evil\.example/i);
 });
 
 test('plain and Markdown article content are preserved as text for their renderer', () => {

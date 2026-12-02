@@ -8,13 +8,14 @@ const ARTICLE_ALLOWED_TAGS = [
 ];
 
 const ARTICLE_DROP_CONTENT_TAGS = [
-  'audio', 'button', 'embed', 'form', 'iframe', 'math', 'object', 'option',
-  'script', 'select', 'source', 'style', 'svg', 'template', 'textarea', 'video',
+  'audio', 'button', 'embed', 'form', 'iframe', 'math', 'noembed', 'noframes',
+  'noscript', 'object', 'option', 'script', 'select', 'source', 'style', 'svg',
+  'template', 'textarea', 'video', 'xmp',
 ];
 
 function isSafeArticleUrl(value, attribute) {
-  const url = String(value || '').trim().replace(/[\\u0000-\\u0020\\u007f]+/g, '');
-  if (!url || url.includes('\\\\') || url.startsWith('//')) return false;
+  const url = String(value || '').trim().replace(/[\u0000-\u0020\u007f]+/g, '');
+  if (!url || url.includes('\\') || url.startsWith('//')) return false;
   if (attribute === 'href' && url.startsWith('#')) return true;
   if (url.startsWith('/') || url.startsWith('./') || url.startsWith('../')) return true;
 
@@ -28,7 +29,7 @@ function isSafeArticleUrl(value, attribute) {
   }
 }
 
-function sanitizeUrlAttribute(tagName, attribute, value) {
+function sanitizeUrlAttribute(attribute, value) {
   if (value === undefined || isSafeArticleUrl(value, attribute)) return value;
   return undefined;
 }
@@ -48,14 +49,14 @@ const ARTICLE_SANITIZER_OPTIONS = {
   transformTags: {
     a: (tagName, attributes) => {
       const next = { ...attributes };
-      next.href = sanitizeUrlAttribute(tagName, 'href', next.href);
+      next.href = sanitizeUrlAttribute('href', next.href);
       if (next.href === undefined) delete next.href;
       if (next.target === '_blank') next.rel = 'noopener noreferrer';
       return { tagName: 'a', attribs: next };
     },
     img: (tagName, attributes) => {
       const next = { ...attributes };
-      next.src = sanitizeUrlAttribute(tagName, 'src', next.src);
+      next.src = sanitizeUrlAttribute('src', next.src);
       if (next.src === undefined) delete next.src;
       return { tagName: 'img', attribs: next };
     },
