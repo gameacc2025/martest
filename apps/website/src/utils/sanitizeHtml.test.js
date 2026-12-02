@@ -11,10 +11,11 @@ describe('CMS article HTML sanitization', () => {
     expect(output).not.toMatch(/onclick|onerror|script|alert/i);
   });
 
-  it('rejects javascript, data and protocol-relative URL payloads', () => {
-    const output = sanitizeHtml('<a href="javascript:alert(1)">bad link</a><img src="data:text/html,x"><a href="//evil.example">external</a>');
+  it('rejects javascript, data, protocol-relative and backslash-normalized URL payloads', () => {
+    const output = sanitizeHtml('<a href="javascript:alert(1)">bad link</a><img src="data:text/html,x"><a href="//evil.example">external</a><a href="/\\evil.example">backslash</a><img src="/\\evil.example/image.png">');
 
     expect(output).toContain('<a>bad link</a>');
+    expect(output).toContain('<a>backslash</a>');
     expect(output).toContain('<img>');
     expect(output).not.toMatch(/javascript:|data:|evil\.example/i);
   });
