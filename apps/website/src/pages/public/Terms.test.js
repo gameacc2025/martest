@@ -81,19 +81,20 @@ describe('Website Terms and Privacy page', () => {
     expect(wrapper.find('header.terms-hero h1#terms-title').exists()).toBe(true)
     expect(wrapper.find('.terms-section.ds-card').exists()).toBe(true)
   })
+
+  it('removes executable HTML from CMS terms and privacy content', async () => {
+    const original = pageFixtures.terms.content
+    pageFixtures.terms.content = '<h2>شرایط امن</h2><p onclick="alert(1)">متن سالم</p><script>alert(2)</script><img src=x onerror="alert(3)">'
+    try {
+      wrapper = await mountTerms()
+      const rendered = wrapper.find('.terms-section').html()
+      expect(rendered).toContain('<h2>شرایط امن</h2>')
+      expect(rendered).toContain('متن سالم')
+      expect(rendered).not.toMatch(/onclick|onerror|<script|alert/i)
+    } finally {
+      pageFixtures.terms.content = original
+    }
+  })
+
 })
 
-
-it('removes executable HTML from CMS terms and privacy content', async () => {
-  const original = pageFixtures.terms.content
-  pageFixtures.terms.content = '<h2>شرایط امن</h2><p onclick="alert(1)">متن سالم</p><script>alert(2)</script><img src=x onerror="alert(3)">'
-  try {
-    wrapper = await mountTerms()
-    const rendered = wrapper.find('.terms-section').html()
-    expect(rendered).toContain('<h2>شرایط امن</h2>')
-    expect(rendered).toContain('متن سالم')
-    expect(rendered).not.toMatch(/onclick|onerror|<script|alert/i)
-  } finally {
-    pageFixtures.terms.content = original
-  }
-})
