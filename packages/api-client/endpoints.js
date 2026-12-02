@@ -174,6 +174,7 @@ export const endpoints = {
   // Products
   products: {
     list: '/products',
+    brands: '/products/brands',
     myProducts: '/products/my-products',
     get: (id) => `/products/${id}`,
     manage: (id) => `/products/${id}/manage`,

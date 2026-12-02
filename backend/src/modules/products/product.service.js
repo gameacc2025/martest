@@ -863,6 +863,28 @@ async function ensurePriceTierDoesNotOverlap(productId, tier, excludeTierId) {
   }
 }
 
+async function listPublicBrands() {
+  const groups = await prisma.product.groupBy({
+    by: ['brand'],
+    where: {
+      status: 'PUBLISHED',
+      visibility: 'PUBLIC',
+      deletedAt: null,
+      company: { status: 'ACTIVE', deletedAt: null },
+      brand: { not: '' },
+    },
+    _count: { _all: true },
+    orderBy: { brand: 'asc' },
+  });
+  return groups
+    .filter((group) => typeof group.brand === 'string' && group.brand.trim().length > 0)
+    .map((group) => ({
+      id: group.brand,
+      name: group.brand,
+      productCount: group._count?._all ?? 0,
+    }));
+}
+
 async function listProducts({ skip, take, filters = {}, caller, publicOnly = false }) {
   const where = { deletedAt: null };
 
@@ -957,6 +979,7 @@ async function listProducts({ skip, take, filters = {}, caller, publicOnly = fal
   }
 
   if (filters.categoryId) where.categoryId = Number(filters.categoryId);
+  if (filters.brand) where.brand = String(filters.brand).trim();
   // Never allow a query-string status to override the public-catalog rule.
   if (filters.status && !isPublicCaller) where.status = filters.status;
   if (filters.search) {
@@ -1870,6 +1893,7 @@ module.exports = {
   MAX_IMAGE_BYTES,
   MAX_DOCUMENT_BYTES,
   listProducts,
+  listPublicBrands,
   getProductById,
   listSimilarProducts,
   createProduct,

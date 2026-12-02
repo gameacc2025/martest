@@ -29,7 +29,7 @@ injectMock('../../config/db', {});
 const hit = {};
 const trivialController = {};
 const controllerMethods = [
-  'list', 'getOne', 'getPriceHistory', 'getSimilar', 'myProducts', 'getHistory', 'getActivity', 'create', 'update', 'remove',
+  'list', 'listBrands', 'getOne', 'getPriceHistory', 'getSimilar', 'myProducts', 'getHistory', 'getActivity', 'create', 'update', 'remove',
   'submitReview', 'approve', 'reject', 'publish', 'hide', 'archive', 'restoreDraft',
   'addPriceTier', 'updatePriceTier', 'deletePriceTier',
   'uploadImage', 'deleteImage', 'setPrimaryImage', 'sortImages',
@@ -72,6 +72,14 @@ test('GET /: public, reaches list controller without auth', async () => {
   const res = await app.inject({ method: 'GET', url: '/api/v1/products' });
   assert.equal(res.statusCode, 200);
   assert.equal(hit.list, true);
+  await app.close();
+});
+
+test('GET /brands: public, reaches brand directory controller without auth', async () => {
+  const app = await buildApp();
+  const res = await app.inject({ method: 'GET', url: '/api/v1/products/brands' });
+  assert.equal(res.statusCode, 200);
+  assert.equal(hit.listBrands, true);
   await app.close();
 });
 

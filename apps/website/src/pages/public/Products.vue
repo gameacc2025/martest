@@ -286,7 +286,7 @@
 
 <script setup>
 import { ref, onMounted, computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { useProductsStore } from '../../stores/products'
 import { useCartStore } from '../../stores/cart'
 import { useWishlistStore } from '../../stores/wishlist'
@@ -300,6 +300,7 @@ import Rating from 'primevue/rating'
 import ProductCard from '@telecom/shared-ui/components/products/ProductCard.vue'
 
 const router = useRouter()
+const route = useRoute()
 const productsStore = useProductsStore()
 const cartStore = useCartStore()
 const wishlistStore = useWishlistStore()
@@ -317,6 +318,7 @@ const viewMode = ref('grid')
 
 const searchQuery = ref('')
 const categoryFilter = ref(null)
+const brandFilter = ref('')
 const priceFilter = ref('all')
 const stockFilter = ref(null)
 const sortOption = ref('rating_desc')
@@ -346,6 +348,7 @@ const sortOptions = ref([
 ])
 
 onMounted(async () => {
+  brandFilter.value = typeof route.query.brand === 'string' ? route.query.brand : ''
   await loadCategories()
   await loadBrands()
   await loadProducts()
@@ -374,6 +377,12 @@ const loadBrands = async () => {
   }
 }
 
+watch(() => route.query.brand, (value) => {
+  brandFilter.value = typeof value === 'string' ? value : ''
+  currentPage.value = 1
+  loadProducts()
+})
+
 const loadProducts = async () => {
   loading.value = true
   productsError.value = ''
@@ -382,8 +391,8 @@ const loadProducts = async () => {
       page: currentPage.value,
       limit: perPage.value,
       search: searchQuery.value || undefined,
-      category: categoryFilter.value || undefined,
-      brand: undefined,
+      categoryId: categoryFilter.value || undefined,
+      brand: brandFilter.value || undefined,
       minPrice: getMinPrice(),
       maxPrice: getMaxPrice(),
       inStock: stockFilter.value === 'in_stock',
@@ -431,8 +440,15 @@ const clearFilters = () => {
   priceFilter.value = 'all'
   stockFilter.value = null
   sortOption.value = 'rating_desc'
+  brandFilter.value = ''
   currentPage.value = 1
-  loadProducts()
+  if (route.query.brand !== undefined) {
+    const query = { ...route.query }
+    delete query.brand
+    router.replace({ name: 'products', query })
+  } else {
+    loadProducts()
+  }
 }
 
 const filterByCategory = (categoryId) => {
@@ -444,7 +460,7 @@ const filterByCategory = (categoryId) => {
 const filterByBrand = (brandId) => {
   router.push({
     name: 'products',
-    query: { brand: brandId }
+    query: { ...route.query, brand: String(brandId) }
   })
 }
 

@@ -4,15 +4,20 @@ const { success } = require('../../utils/success');
 
 async function list(request, reply) {
   const { page, limit, skip, take } = getPaginationParams(request.query);
-  const { search, companyId, categoryId, status, minPrice, maxPrice, featured, retailEnabled, sortBy, sortOrder } = request.query;
+  const { search, companyId, categoryId, brand, status, minPrice, maxPrice, featured, retailEnabled, sortBy, sortOrder } = request.query;
   const { items, total } = await svc.listProducts({
     skip,
     take,
-    filters: { search, companyId, categoryId, status, minPrice, maxPrice, featured, retailEnabled, sortBy, sortOrder },
+    filters: { search, companyId, categoryId, brand, status, minPrice, maxPrice, featured, retailEnabled, sortBy, sortOrder },
     caller: request.user,
     publicOnly: true,
   });
   return reply.send(buildPaginatedResponse(items, total, page, limit));
+}
+
+async function listBrands(request, reply) {
+  const brands = await svc.listPublicBrands();
+  return reply.send(success(brands));
 }
 
 async function myProducts(request, reply) {
@@ -163,6 +168,7 @@ async function restoreDraft(request, reply) {
 
 module.exports = {
   list,
+  listBrands,
   myProducts,
   getHistory,
   getActivity,

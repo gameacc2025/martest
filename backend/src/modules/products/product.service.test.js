@@ -56,6 +56,7 @@ function resetMocks() {
     existingTier: null,      // prisma.productPriceTier.findFirst result
     createdProduct: { id: 1 },
     similarProducts: [],
+    brandGroups: [],
     updatedProduct: { id: 1 },
     superAdminUserIds: [],
     companyUserIds: [],
@@ -97,6 +98,7 @@ const mockPrisma = {
     update: async (args) => { recordCall('product.update', args); return fx.updatedProduct; },
     count: async () => 0,
     findMany: async (args) => { recordCall('product.findMany', args); return fx.similarProducts; },
+    groupBy: async (args) => { recordCall('product.groupBy', args); return fx.brandGroups; },
   },
   category: { findUnique: async () => fx.category },
   subcategory: { findUnique: async () => fx.subcategory },
@@ -2724,3 +2726,41 @@ test('addPriceTier followed by updatePriceTier: rejects the resulting overlappin
   );
 });
 
+
+
+test('public brand directory aggregates only published public products from active sellers', async () => {
+  fx.brandGroups = [
+    { brand: 'Cisco', _count: { _all: 4 } },
+    { brand: 'نوکیا', _count: { _all: 2 } },
+    { brand: '   ', _count: { _all: 1 } },
+  ];
+
+  const brands = await service.listPublicBrands();
+  assert.deepEqual(brands, [
+    { id: 'Cisco', name: 'Cisco', productCount: 4 },
+    { id: 'نوکیا', name: 'نوکیا', productCount: 2 },
+  ]);
+
+  const query = calls['product.groupBy'].at(-1);
+  assert.deepEqual(query.by, ['brand']);
+  assert.equal(query.where.status, 'PUBLISHED');
+  assert.equal(query.where.visibility, 'PUBLIC');
+  assert.deepEqual(query.where.company, { status: 'ACTIVE', deletedAt: null });
+  assert.equal(query.where.deletedAt, null);
+});
+
+test('public product listing applies an exact brand filter without relaxing visibility', async () => {
+  await service.listProducts({
+    skip: 0,
+    take: 12,
+    filters: { brand: 'Cisco' },
+    caller: null,
+    publicOnly: true,
+  });
+
+  const query = calls['product.findMany'].at(-1);
+  assert.equal(query.where.brand, 'Cisco');
+  assert.equal(query.where.status, 'PUBLISHED');
+  assert.equal(query.where.visibility, 'PUBLIC');
+  assert.deepEqual(query.where.company, { status: 'ACTIVE', deletedAt: null });
+});

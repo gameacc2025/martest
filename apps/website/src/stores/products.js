@@ -164,8 +164,7 @@ export const useProductsStore = defineStore('products', () => {
       loading.value = true
       error.value = null
 
-      // Note: brands endpoint may not exist yet, using categories as fallback
-      const data = await apiGet(endpoints.categories.list)
+      const data = await apiGet(endpoints.products.brands)
       brands.value = data || []
       return brands.value
     } catch (err) {
