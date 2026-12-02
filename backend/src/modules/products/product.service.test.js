@@ -2766,18 +2766,16 @@ test('public product listing applies an exact brand filter without relaxing visi
 });
 
 
-test('product sorting supports price aggregates and featured status with stable ordering', async () => {
-  await service.listProducts({ skip: 0, take: 10, filters: { sortBy: 'price', sortOrder: 'asc' }, caller: null, publicOnly: true });
-  assert.deepEqual(calls['product.findMany'].at(-1).orderBy, [
-    { prices: { _min: { price: 'asc' } } },
-    { id: 'asc' },
-  ]);
-
+test('product sorting supports featured status with stable ordering and rejects unsupported price ordering', async () => {
   await service.listProducts({ skip: 0, take: 10, filters: { sortBy: 'isFeatured', sortOrder: 'desc' }, caller: null, publicOnly: true });
   assert.deepEqual(calls['product.findMany'].at(-1).orderBy, [
     { isFeatured: 'desc' },
     { id: 'desc' },
   ]);
+  await assert.rejects(
+    () => service.listProducts({ skip: 0, take: 10, filters: { sortBy: 'price' }, caller: null, publicOnly: true }),
+    (error) => error.code === 'INVALID_SORT_FIELD',
+  );
 });
 
 test('retailEnabled query filters accept booleans and validated query-string values', async () => {

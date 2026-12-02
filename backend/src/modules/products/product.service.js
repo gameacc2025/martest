@@ -951,8 +951,8 @@ async function listProducts({ skip, take, filters = {}, caller, publicOnly = fal
 
   const sortBy = filters.sortBy || 'createdAt';
   const allowedSortFields = new Set(['createdAt', 'updatedAt', 'title', 'brand', 'model', 'sku', 'isFeatured']);
-  if (!allowedSortFields.has(sortBy) && sortBy !== 'price') {
-    throw { statusCode: 400, code: 'INVALID_SORT_FIELD', message: 'sortBy must be one of: createdAt, updatedAt, title, brand, model, sku, isFeatured, price.' };
+  if (!allowedSortFields.has(sortBy)) {
+    throw { statusCode: 400, code: 'INVALID_SORT_FIELD', message: 'sortBy must be one of: createdAt, updatedAt, title, brand, model, sku, isFeatured.' };
   }
   const sortOrder = filters.sortOrder === undefined || filters.sortOrder === '' ? 'desc' : String(filters.sortOrder).toLowerCase();
   if (!['asc', 'desc'].includes(sortOrder)) {
@@ -960,9 +960,7 @@ async function listProducts({ skip, take, filters = {}, caller, publicOnly = fal
   }
   // Price ordering uses the minimum related price tier; all scalar sorts use
   // a stable unique secondary key for deterministic offset pagination.
-  const orderBy = sortBy === 'price'
-    ? [{ prices: { _min: { price: sortOrder } } }, { id: sortOrder }]
-    : [{ [sortBy]: sortOrder }, { id: sortOrder }];
+  const orderBy = [{ [sortBy]: sortOrder }, { id: sortOrder }];
 
   // Public marketplace routes must remain public-catalog queries even when a
   // visitor has a COMPANY/STAFF session. Management pages use /my-products.

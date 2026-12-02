@@ -107,8 +107,8 @@ async function loadProducts() {
     const params = {
       page: page.value,
       limit: pageSize.value,
-      sortBy: sortMode.value === 'price' ? 'price' : sortMode.value === 'featured' ? 'isFeatured' : 'createdAt',
-      sortOrder: sortMode.value === 'price' ? 'asc' : 'desc',
+      sortBy: sortMode.value === 'featured' ? 'isFeatured' : 'createdAt',
+      sortOrder: 'desc',
     }
     if (selectedCategories.value.length === 1) params.categoryId = Number(selectedCategories.value[0])
     if (selectedBrands.value.length === 1) params.brand = selectedBrands.value[0]
@@ -179,7 +179,7 @@ watch(() => route.query.retail, value => { purchaseMode.value = value === '1' ||
         <button class="btn b1 apply-filter" type="button" @click="applyFilters">اعمال فیلترها</button>
       </aside>
       <section class="products-area" aria-label="فهرست محصولات" :aria-busy="loading">
-        <div class="bar"><span>{{ fa(totalItems) }} محصول</span><label>مرتب‌سازی: <select :value="sortMode" @change="changeSort($event.target.value)"><option value="newest">جدیدترین</option><option value="featured">محصولات منتخب</option><option value="price">ارزان‌ترین</option></select></label></div>
+        <div class="bar"><span>{{ fa(totalItems) }} محصول</span><label>مرتب‌سازی: <select :value="sortMode" @change="changeSort($event.target.value)"><option value="newest">جدیدترین</option><option value="featured">محصولات منتخب</option><option value="price">ارزان‌ترین در صفحه</option></select></label></div>
         <p v-if="cartFeedback" class="catalog-cart-feedback" role="status" aria-live="polite">{{ cartFeedback }}</p>
         <div v-if="loading" class="prods product-loading-grid" role="status" aria-label="در حال بارگذاری محصولات"><div v-for="i in 8" :key="i" class="p loading-card" aria-hidden="true"></div></div>
         <div v-else-if="error" class="empty-state"><b>دریافت محصولات ناموفق بود</b><span>{{ error }}</span><button class="btn b2" type="button" @click="loadProducts">تلاش دوباره</button></div>

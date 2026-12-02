@@ -213,13 +213,21 @@ it('reads a homepage brand deep link and sends it to the public products API', a
   expect(getProducts).toHaveBeenCalledWith(expect.objectContaining({ brand: 'FiberPro' }))
 });
 
-it('delegates price and featured sorting to the server instead of sorting only one page', async () => {
+it('sorts prices explicitly within the loaded page and delegates featured ordering to the server', async () => {
+  getProducts.mockResolvedValueOnce({
+    data: [
+      productFixture({ id: 42, title: 'گران‌تر', retailEnabled: true, finalPrice: 2000000, prices: [{ price: 2000000 }] }),
+      productFixture({ id: 43, title: 'ارزان‌تر', retailEnabled: true, finalPrice: 900000, prices: [{ price: 900000 }] }),
+    ],
+    meta: { total: 2, totalPages: 1 },
+  })
   wrapper = mountListing()
   await flushPromises()
   const sort = wrapper.find('.bar select')
   await sort.setValue('price')
   await flushPromises()
-  expect(getProducts).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'price', sortOrder: 'asc' }))
+  expect(getProducts).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'createdAt', sortOrder: 'desc' }))
+  expect(wrapper.findAll('.p h3').map(node => node.text())).toEqual(['ارزان‌تر', 'گران‌تر'])
   await sort.setValue('featured')
   await flushPromises()
   expect(getProducts).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'isFeatured', sortOrder: 'desc' }))
