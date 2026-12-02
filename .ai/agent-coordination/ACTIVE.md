@@ -1,3 +1,12 @@
+## 2026-12-02 — CMS tag slug correction
+
+- Fixed `ArticleTag` slug generation to preserve Persian/Arabic letters using Unicode letter/number categories, normalize NFKC and whitespace, provide a safe fallback, and enforce the database's 120-character slug limit including collision suffixes.
+- Added service regression tests for Persian, mixed-script, emoji-only and maximum-length tag slugs.
+- Code commit: `8453cbdbc1e4bac2bf3b42fd1f8db030438fc001`.
+- Verification remains pending with the CMS sanitizer/Markdown changes; do not mark PASS until the backend and full repository checks run on the current main SHA.
+
+---
+
 ## 2026-12-02 — CMS stored-XSS and Markdown delivery hardening
 
 - **Implementation commits on existing main:** `6692de066e4b377e28e682f67f5106bfb2caa837`, `a2f9050b000df5c6041a70debb807590d86f26c7`, and `b89521ccb0006a1e5a9ed66d01f2e84f49e330f4`.
