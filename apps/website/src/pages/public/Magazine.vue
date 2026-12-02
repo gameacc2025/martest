@@ -3,6 +3,7 @@ import { computed, ref, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCmsStore } from '../../stores/cms'
 import { renderArticleContent } from '../../utils/sanitizeHtml'
+import { applyArticleSeo } from '../../utils/articleSeo'
 
 const route = useRoute()
 const router = useRouter()
@@ -193,6 +194,10 @@ const latestArticles = computed(() => {
 })
 
 const recommendations = computed(() => relatedArticles.value.length ? relatedArticles.value : latestArticles.value.slice(0, 3))
+
+watch([currentArticle, () => Boolean(route.params.token)], ([article, isPreview]) => {
+  applyArticleSeo(article, { isPreview })
+}, { immediate: true })
 
 function openMagazine() {
   activeCategory.value = 'همه'
