@@ -15,6 +15,7 @@ const products = ref([])
 const totalProductCount = ref(null)
 const featuredProducts = ref([])
 const categories = ref([])
+const brands = ref([])
 const categoryProductCounts = ref({})
 const banners = ref([])
 const loading = ref(false)
@@ -152,6 +153,15 @@ async function loadCategories() {
     categories.value = []
   } finally { categoriesLoading.value = false }
 }
+async function loadBrands() {
+  try {
+    const result = await productsStore.getBrands()
+    brands.value = Array.isArray(result) ? result.slice(0, 8) : []
+  } catch {
+    // The public brand strip is optional; never substitute unrelated categories or mock brands.
+    brands.value = []
+  }
+}
 async function loadBanners() {
   try {
     const response = await bannersApi.listActive('HOME_HERO')
@@ -160,7 +170,7 @@ async function loadBanners() {
   } catch { banners.value = [] }
   restartSlider()
 }
-onMounted(() => { loadProducts(); loadCategories(); loadBanners(); cmsStore.fetchFeaturedArticles(3); restartSlider() })
+onMounted(() => { loadProducts(); loadCategories(); loadBrands(); loadBanners(); cmsStore.fetchFeaturedArticles(3); restartSlider() })
 onUnmounted(() => { if (slideTimer) clearInterval(slideTimer) })
 </script>
 
@@ -214,6 +224,15 @@ onUnmounted(() => { if (slideTimer) clearInterval(slideTimer) })
   <div class="stats"><div class="w"><div class="g">
     <div class="st"><b>—</b><span>تأمین‌کنندگان ثبت‌شده</span></div><div class="st"><b>{{ totalProductCount !== null ? totalProductCount.toLocaleString('fa-IR') : '—' }}</b><span>محصول منتشرشده</span></div><div class="st"><b>—</b><span>پروژه‌های سازمانی</span></div><div class="st"><b>—</b><span>میانگین زمان پاسخ</span></div>
   </div></div></div>
+
+  <div v-if="brands.length" class="brands" aria-label="برندهای دارای محصول منتشرشده">
+    <router-link
+      v-for="brand in brands"
+      :key="brand.id"
+      :to="{ name: 'products', query: { brand: brand.id } }"
+      :aria-label="`مشاهده محصولات برند ${brand.name}، ${brand.productCount} محصول`"
+    >{{ brand.name }}</router-link>
+  </div>
 
   <div class="w">
     <div class="sec"><div class="sh"><h2>دسته‌بندی محصولات</h2><router-link :to="{ name: 'categories' }">همه دسته‌بندی‌ها</router-link></div>
@@ -454,7 +473,7 @@ h1{font-size:36px;line-height:1.5;font-weight:800;margin:8px 0 12px}
 .st{text-align:center;border-inline-start:1px solid var(--ln)}.st:first-child{border:0}
 .st b{font-size:28px;color:var(--lk);display:block;font-variant-numeric:tabular-nums;line-height:1.4}.st>span{font-size:13px;color:var(--mu)}
 .brands{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;padding:32px 0 4px}
-.brands span{padding:6px 24px;color:var(--mu);font-weight:800;font-size:17px;letter-spacing:.5px;opacity:.65;transition:.2s}.brands span:hover{opacity:1;color:var(--lk)}
+.brands a{padding:6px 24px;color:var(--mu);font-weight:800;font-size:17px;letter-spacing:.5px;opacity:.75;transition:.2s;text-decoration:none;border:1px solid var(--ln);border-radius:10px}.brands a:hover{opacity:1;color:var(--lk);border-color:var(--pri)}.brands a:focus-visible{outline:2px solid var(--pri);outline-offset:3px}
 .sec{padding:40px 0 8px}
 .sh{display:flex;justify-content:space-between;align-items:end;margin-bottom:20px;gap:12px}
 .sh h2{font-size:24px;font-weight:800;color:var(--tx);position:relative;padding-bottom:12px}.sh h2:after{content:"";position:absolute;right:0;bottom:0;height:3px;width:44px;border-radius:3px;background:var(--pri)}
