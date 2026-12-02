@@ -13,7 +13,7 @@ B2C retail must operate alongside B2B. The approved retail scope and owner decis
 
 | Gate | Result | Evidence |
 |---|---|---|
-| CI | **PASS** | [Run 46274484879](https://github.com/gameacc2025/martest/actions/runs/46274484879) — 499 frontend/shared tests across 82 files, 1,946 backend tests, Website/Company/Admin production builds |
+| CI | **PASS** | [Run 46274484879](https://github.com/gameacc2025/martest/actions/runs/46274484879) — 500 frontend/shared tests across 82 files, 1,946 backend tests, Website/Company/Admin production builds |
 | Fresh PostgreSQL migrations | **PASS** | [Run 46274484885](https://github.com/gameacc2025/martest/actions/runs/46274484885) — 19 migrations applied; 101 Prisma models/table parity PASS |
 | Docker Runtime + Browser | **PASS** | [Run 46274484939](https://github.com/gameacc2025/martest/actions/runs/46274484939) — migrations, seeds twice/idempotency, B2C retail/order/payment/reservation, concurrency, CRM, role grants, 12/12 Playwright including B2C purchase + sandbox payment alongside B2B Company RFQ, teardown |
 
