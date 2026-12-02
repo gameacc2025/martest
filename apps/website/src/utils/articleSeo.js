@@ -19,7 +19,7 @@ function setCanonical(value, baseUrl) {
   let element = document.head.querySelector('link[rel="canonical"]');
   if (!value) {
     element?.remove();
-    return;
+    return true;
   }
 
   let url;
@@ -27,11 +27,11 @@ function setCanonical(value, baseUrl) {
     url = new URL(value, baseUrl);
   } catch {
     element?.remove();
-    return;
+    return false;
   }
   if (!['http:', 'https:'].includes(url.protocol)) {
     element?.remove();
-    return;
+    return false;
   }
 
   if (!element) {
@@ -40,6 +40,7 @@ function setCanonical(value, baseUrl) {
     document.head.appendChild(element);
   }
   element.setAttribute('href', url.href);
+  return true;
 }
 
 export function applyArticleSeo(article, {
@@ -63,5 +64,9 @@ export function applyArticleSeo(article, {
   const fallbackCanonical = article.slug
     ? `/magazine/${encodeURIComponent(article.slug)}`
     : '/magazine';
-  setCanonical(isPreview ? null : (article.canonicalUrl || fallbackCanonical), baseUrl);
+  if (isPreview) {
+    setCanonical(null, baseUrl);
+  } else if (!setCanonical(article.canonicalUrl || fallbackCanonical, baseUrl) && article.canonicalUrl) {
+    setCanonical(fallbackCanonical, baseUrl);
+  }
 }
