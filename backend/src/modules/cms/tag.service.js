@@ -4,30 +4,31 @@ const { recordAuditLogExplicit } = require('../audit/audit.service');
 const { AUDIT_ACTIONS } = require('../audit/audit.events');
 
 function slugify(text) {
-  return text
-    .toString()
+  const slug = String(text ?? '')
+    .normalize('NFKC')
     .trim()
     .toLowerCase()
-    .replace(/\s+/g, '-')
-    .replace(/[^\w\-]+/g, '')
-    .replace(/\-\-+/g, '-')
-    .replace(/^-+/, '')
-    .replace(/-+$/, '');
+    .replace(/[\s\u200c]+/gu, '-')
+    .replace(/[^\p{L}\p{N}-]+/gu, '')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  // Preserve Persian/Arabic letters instead of producing empty slugs.
+  return slug || 'item';
 }
-
 async function generateUniqueSlug(baseSlug, excludeId = null, client = prisma) {
-  let slug = baseSlug;
+  const maxLength = 120;
+  const base = Array.from(String(baseSlug || 'item')).slice(0, maxLength).join('').replace(/-+$/g, '') || 'item';
+  let slug = base;
   let counter = 1;
   while (true) {
     const where = { slug };
     if (excludeId) where.id = { not: excludeId };
     const existing = await client.articleTag.findFirst({ where });
     if (!existing) return slug;
-    slug = `${baseSlug}-${counter}`;
-    counter++;
+    const suffix = '-' + counter++;
+    slug = Array.from(base).slice(0, maxLength - suffix.length).join('').replace(/-+$/g, '') + suffix;
   }
 }
-
 function tagSelectPublic() {
   return {
     id: true,

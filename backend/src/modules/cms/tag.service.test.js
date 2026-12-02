@@ -49,3 +49,16 @@ test('deleteTag records snapshot and blocks deletion while linked articles exist
  assert.equal(calls.transactions.length, 1); assert.equal(auditCalls[0].action, 'CMS_TAG_DELETED');
  assert.equal(auditCalls[0].before.name, 'Old');
 });
+
+
+test('slugify preserves Persian, Arabic and mixed-script tag names', () => {
+  assert.equal(service.slugify('برچسب تجهیزات شبکه'), 'برچسب-تجهیزات-شبکه');
+  assert.equal(service.slugify('Fiber نوری 2026'), 'fiber-نوری-2026');
+  assert.equal(service.slugify('🔥'), 'item');
+});
+
+test('generateUniqueSlug respects the database slug length limit', async () => {
+  const slug = await service.generateUniqueSlug('برچسب '.repeat(40));
+  assert.ok(Array.from(slug).length <= 120);
+  assert.ok(slug.length > 0);
+});
