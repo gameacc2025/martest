@@ -125,7 +125,7 @@ describe('Website About Us', () => {
 
 
 it('sanitizes CMS page HTML before it reaches the About Us HTML sink', () => {
-  expect(aboutSource).toContain("import { sanitizeHtml } from '../../utils/sanitizeHtml'")
-  expect(source).toContain('v-html="sanitizeHtml(pageContent.content)"')
+  expect(aboutSource).toContain("import { renderArticleContent } from '../../utils/sanitizeHtml'")
+  expect(aboutSource).toContain('v-html="renderArticleContent(pageContent)"')
   expect(aboutSource).not.toContain('v-html="pageContent.content"')
 })
