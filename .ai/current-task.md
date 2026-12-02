@@ -1,5 +1,16 @@
 # PROJECT-WIDE-AUDIT-AND-REPAIR-2026-11-19
 
+## 2026-12-02 — REMOTE-SOURCE-AUDIT-01 — Prioritized findings
+
+- **Status:** PARTIAL — remote source inspection only; no application code changes or tests were run in this session.
+- **Current main:** `d990dc81c0a2fd1bca9d76d0ef257b618e81c8c8` (documentation-only commit); latest fully tested application code: `a7d05d66796569ad37f503ef5af0c6e974698c23`.
+- **P1 / NOT FIXED:** Banner publication can be performed through create/update permissions because the API accepts `status: PUBLISHED`; the permission seed has no `banners.publish` and the Admin status selector has no separate permission gate. Add a dedicated publish authorization path and tests before treating campaign management as secure.
+- **P1 / POLICY-GATED:** Retail cancellation, returns and refunds are not implemented in active retail services/routes. Prisma `ReturnRequest`/`RetailRefund` models and status enums exist, but the 14 backend retail module files do not reference them. Admin order oversight remains read-only. Do not invent cancellation/return/refund policy.
+- **P2 / INCOMPLETE:** Homepage fetches active campaign banners but only uses title/description; uploaded image, target URL and CTA are not rendered by the inspected Home component. Issue #85 remains open.
+- **P2 / BACKLOG:** Issue #87 remains open. No public brand directory, newsletter, testimonial/review, catalog-request or comparison API/page was found in the inspected repository tree. Issue #84 intentionally defers full public blog pages.
+- **NOT VERIFIED:** Local tests/builds, owner Windows checkout/Docker/PostgreSQL, live SMTP/Twilio/payment and production deployment. Remote source inspection is not a substitute for local execution.
+- **Next priority:** resolve banner publication authorization with an explicit least-privilege permission assignment, then continue policy-independent accessibility and storefront slices. Retail financial/cancellation actions and AuditLog retention remain owner/legal gated.
+
 ## 2026-11-29 — WEBSITE-THEME-ALPHA-01 — Repair translucent brand colors
 
 - **Status:** DONE for Website shared-theme alpha declarations.

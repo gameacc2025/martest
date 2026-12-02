@@ -37,6 +37,15 @@ B2C retail must operate alongside B2B. The approved retail scope and owner decis
 
 Detailed change history and per-slice evidence: `.ai/WORKLOG.md`. Current execution plan and acceptance boundaries: `.ai/current-task.md`.
 
+## 2026-12-02 — Remote source audit (read-only)
+
+- **Base main SHA:** `d990dc81c0a2fd1bca9d76d0ef257b618e81c8c8` (documentation-only commit); latest fully tested application code: `a7d05d66796569ad37f503ef5af0c6e974698c23`.
+- **P1 — Banner publication authorization defect (NOT FIXED):** permission seed lacks `banners.publish`; create/update route schemas accept `status: PUBLISHED` under only `banners.create` / `banners.update`; Admin status selection has no separate publish gate. Add dedicated authorization + regression tests before treating banners as secure. Do not assign the permission broadly without review.
+- **P1 — Retail lifecycle incomplete / policy-gated:** active retail module files have no `ReturnRequest` or `RetailRefund` service usage and no cancellation/return/refund endpoints. Admin oversight is read-only. H8 policy approval is still required; no commercial values were inferred.
+- **P2 — Campaign rendering incomplete:** Website Home consumes banner title/description but not uploaded image, target URL or CTA; issue #85 remains open.
+- **P2 — Storefront backlog:** issue #87 remains open; public brand directory, newsletter, reviews/testimonials, catalog request and comparison APIs/pages were not found in the inspected tree. Issue #84 remains intentionally deferred.
+- **Verification boundary:** remote source inspection only; tests/builds NOT RUN in this session. Clone/local execution was unavailable (DNS resolution for github.com failed). Existing code SHA `a7d05d6` has passing CI, migration and runtime/browser runs above.
+
 ## Remaining work / release gates
 
 1. **F2 reporting — PARTIAL:** current reports are all-time. Do not invent a date-window/timezone contract or production latency/memory SLO; obtain approved semantics and thresholds before implementation.
