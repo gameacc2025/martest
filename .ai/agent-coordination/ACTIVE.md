@@ -37,23 +37,19 @@ B2C retail must operate alongside B2B. The approved retail scope and owner decis
 
 Detailed change history and per-slice evidence: `.ai/WORKLOG.md`. Current execution plan and acceptance boundaries: `.ai/current-task.md`.
 
-## 2026-12-02 — Remote source audit (read-only)
+## 2026-12-02 — Remote repair and verification
 
-- **Base main SHA:** `d990dc81c0a2fd1bca9d76d0ef257b618e81c8c8` (documentation-only commit); latest fully tested application code: `a7d05d66796569ad37f503ef5af0c6e974698c23`.
-- **P1 — Banner publication authorization defect (NOT FIXED):** permission seed lacks `banners.publish`; create/update route schemas accept `status: PUBLISHED` under only `banners.create` / `banners.update`; Admin status selection has no separate publish gate. Add dedicated authorization + regression tests before treating banners as secure. Do not assign the permission broadly without review.
-- **P1 — Retail lifecycle incomplete / policy-gated:** active retail module files have no `ReturnRequest` or `RetailRefund` service usage and no cancellation/return/refund endpoints. Admin oversight is read-only. H8 policy approval is still required; no commercial values were inferred.
-- **P2 — Campaign rendering incomplete:** Website Home consumes banner title/description but not uploaded image, target URL or CTA; issue #85 remains open.
-- **P2 — Storefront backlog:** issue #87 remains open; public brand directory, newsletter, reviews/testimonials, catalog request and comparison APIs/pages were not found in the inspected tree. Issue #84's old deferred status is stale: public Magazine list/detail routes and published-only CMS article APIs already exist; verify SEO/UI acceptance before closing it.
-- **Verification boundary:** remote source inspection only; tests/builds NOT RUN in this session. Clone/local execution was unavailable (DNS resolution for github.com failed). Existing code SHA `a7d05d6` has passing CI, migration and runtime/browser runs above.
-
-## 2026-12-02 — CMS security and Magazine acceptance follow-up
-
-- **P1 — STORED XSS / NOT FIXED:** article API accepts arbitrary HTML; service persists and returns it; Website Magazine renders it via `v-html`. No sanitizer or malicious-HTML test was found. Block unsafe publication until server-side allowlist sanitization covers create/update, legacy public responses and preview.
-- **P1 — Magazine detail/preview broken:** `openArticle()` does not navigate to the slug route; detail rendering depends on `route.params.slug`; preview sets `isPreview` but the template does not use it; slug lookup result is stored separately from the list used by `currentArticle`. Add focused click/deep-link/preview tests.
-- **P2 — SEO/content format:** public article API returns SEO metadata, but Magazine does not apply it; content format is not handled before `v-html`.
-- **Issue #84:** PARTIAL, not deferred or complete. Public list/detail APIs and Magazine routes exist; security/navigation/preview/SEO acceptance remains open. No dedicated `Magazine.test.js` exists.
-- **Verification:** source audit only; application code unchanged. The unchanged application passed CI, migrations and Runtime/Browser on `b0c0cb7` (46906290063, 46906290080, 46906289659).
-
+- **Exact tested code SHA:** `e9762d73d2358e9343ad0c50ae724b2c8ea1e338`.
+- **P1 FIXED — Banner publish permission:** separate `banners.publish`; Admin role only; API create/update guards; Admin UI gate; route tests.
+- **P1 FIXED — CMS article publish permission:** separate `cms.articles.publish`; create/update/status guards for PUBLISHED/SCHEDULED; revision restore requires publish; ADMIN role only, not Moderator by default.
+- **P1 FIXED — Magazine navigation/preview:** click-through, slug direct links and preview-token route now render fetched content; component regression tests added.
+- **P1 PARTIAL — Stored XSS:** Magazine HTML sink uses DOMParser allowlist sanitizer and safe URL checks; PLAIN/MARKDOWN are escaped text. Backend still stores/returns raw HTML; server-side sanitization and all other consumers remain open.
+- **P2 FIXED — Magazine SEO:** metadata, canonical URL and noindex preview behavior added with tests.
+- **P2 FIXED — Campaign rendering:** Home displays active banner image, target URL and CTA; safe external links.
+- **Audit attribution:** banner controller now passes authenticated actor to service mutations.
+- **P1 OWNER-BLOCKED:** retail cancellation/returns/refunds remain pending commercial policy approval.
+- **P2 OPEN:** storefront issue #87 (brand directory, newsletter, testimonials/reviews, catalog request, product comparison); route-wide accessibility and contrast/keyboard/zoom audits remain partial.
+- **Verification:** CI [46921090231](https://github.com/actions/runs/46921090231) PASS — 85 frontend/shared files, 1,956 backend tests, 18 architecture/session tests, all three builds. PostgreSQL [46921090360](https://github.com/actions/runs/46921090360) PASS. Runtime/Browser [46921090196](https://github.com/actions/runs/46921090196) PASS — migrations/schema parity, seed idempotency, retail/B2C lifecycle, concurrency, CRM, notifications, browser smoke tests and teardown.
 
 ## Remaining work / release gates
 
