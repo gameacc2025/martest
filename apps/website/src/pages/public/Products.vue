@@ -151,9 +151,11 @@
           <div v-if="viewMode === 'grid'" class="products-grid products-grid--4">
             <div v-for="product in products" :key="product.id" class="product-card-compare">
               <ProductCard
-                :product="product"
+                :product="productCardProps(product)"
+                :showCommerceActions="true"
                 @add-to-cart="addToCart"
-                @add-to-wishlist="addToWishlist"
+                @toggle-wishlist="toggleWishlist"
+                @view-product="viewProduct"
               />
               <Button
                 :label="isInCompare(product.id) ? 'حذف از مقایسه' : 'افزودن به مقایسه'"
@@ -172,8 +174,8 @@
                 <div class="product-list-layout">
                   <div class="product-list-image">
                     <img
-                      :src="product.image || '/placeholder-product.jpg'"
-                      :alt="product.name || 'تصویر محصول'"
+                      :src="product.image || product.images?.[0]?.url || '/placeholder-product.jpg'"
+                      :alt="product.title || product.name || 'تصویر محصول'"
                       width="640"
                       height="400"
                       loading="lazy"
@@ -183,26 +185,34 @@
                   <div class="product-list-info">
                     <div class="product-list-head">
                       <div>
-                        <h3 class="product-list-name">{{ product.name }}</h3>
-                        <p class="product-list-desc">{{ product.description }}</p>
+                        <h3 class="product-list-name">{{ product.title || product.name }}</h3>
+                        <p class="product-list-desc">{{ product.shortDescription || product.description }}</p>
                         <div v-if="product.rating != null" class="product-list-rating">
                           <Rating :modelValue="product.rating || 0" :cancel="false" readonly />
                           <span>({{ product.reviewCount || 0 }} نظر)</span>
                         </div>
                         <div class="product-list-meta">
                           <span>دسته بندی: {{ product.category?.name || 'نامشخص' }}</span>
-                          <span>برند: {{ product.brand?.name || 'نامشخص' }}</span>
+                          <span>برند: {{ product.brand || 'نامشخص' }}</span>
                         </div>
                       </div>
                       <div class="product-list-price">
-                        <p class="price-main">{{ product.price != null ? formatPrice(product.price) : '—' }}</p>
-                        <p v-if="product.oldPrice" class="price-old">{{ formatPrice(product.oldPrice) }}</p>
+                        <p class="price-main">{{ productPriceLabel(product) }}</p>
+                        <p class="product-sales-mode">{{ productSalesMode(product)?.label || '—' }}</p>
                         <div class="product-list-actions">
                           <Button
+                            v-if="product.retailEnabled && retailUnitPrice(product) != null"
                             label="افزودن به سبد"
                             icon="pi pi-shopping-cart"
                             class="p-button-primary p-button-sm w-full"
                             @click="addToCart(product)"
+                          />
+                          <Button
+                            v-else
+                            label="استعلام قیمت"
+                            icon="pi pi-eye"
+                            class="p-button-outlined p-button-sm w-full"
+                            @click="viewProduct(product)"
                           />
                           <Button
                             type="button"
@@ -338,7 +348,7 @@ import Paginator from 'primevue/paginator'
 import Rating from 'primevue/rating'
 import Dialog from 'primevue/dialog'
 import ProductCard from '@telecom/shared-ui/components/products/ProductCard.vue'
-import { productPriceLabel, productSalesMode } from './homePresentation.js'
+import { productPriceLabel, productSalesMode, retailUnitPrice } from './homePresentation.js'
 
 const router = useRouter()
 const route = useRoute()
@@ -587,18 +597,25 @@ const formatPrice = (price) => {
 }
 
 const addToCart = (product) => {
+  const price = retailUnitPrice(product)
+  if (!product?.retailEnabled || price == null) return
   cartStore.addToCart({
     id: product.id,
-    name: product.name,
-    price: product.price,
-    image: product.image,
+    name: product.title || product.name,
+    price,
+    image: product.image || product.images?.[0]?.url || '',
     quantity: 1
   })
 }
 
-const addToWishlist = (product) => {
-  wishlistStore.addToWishlist(product)
+const viewProduct = (product) => {
+  router.push({ name: 'product-details', params: { id: product.id } })
 }
+
+const productCardProps = (product) => ({
+  ...product,
+  isInWishlist: isInWishlist(product.id),
+})
 
 const toggleWishlist = (product) => {
   if (isInWishlist(product.id)) {

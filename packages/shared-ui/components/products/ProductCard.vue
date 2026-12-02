@@ -95,7 +95,7 @@
             @click="$emit('view-product', product)"
           />
           <Button
-            v-if="showCommerceActions"
+            v-if="showCommerceActions && product.retailEnabled && currentRetailPrice != null"
             label="افزودن به سبد"
             icon="pi pi-shopping-cart"
             class="p-button-primary product-action"
@@ -155,7 +155,7 @@ const priceLabel = computed(() => {
 
 const props = defineProps({
   skeleton: { type: Boolean, default: false },
-  // B2C cart/wishlist controls remain disabled until the commerce phase is approved.
+  // Storefront enables wishlist for public products and cart only for retail-enabled products with a valid price.
   showCommerceActions: { type: Boolean, default: false },
   product: {
     type: Object,

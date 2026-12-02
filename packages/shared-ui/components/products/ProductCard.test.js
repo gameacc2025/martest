@@ -11,6 +11,7 @@ const product = {
   rating: 0,
   reviewsCount: 0,
   company: { name: 'تأمین‌کننده نمونه' },
+  retailEnabled: true,
   specs: {},
 };
 
@@ -38,7 +39,7 @@ describe('ProductCard B2C controls', () => {
     expect(wrapper.find('[data-label="مشاهده محصول"]').exists()).toBe(true);
   });
 
-  it('exposes commerce actions only when explicitly enabled for a future phase', () => {
+  it('exposes wishlist and retail cart actions only when enabled by the storefront', () => {
     const wrapper = mountCard({ showCommerceActions: true });
     expect(wrapper.find('.product-wishlist').exists()).toBe(true);
     expect(wrapper.find('[data-label="افزودن به سبد"]').exists()).toBe(true);
@@ -76,4 +77,14 @@ describe('ProductCard public Product API projection', () => {
     expect(wrapper.find('.final-price').text()).toBe('استعلامی');
     expect(wrapper.find('.final-price').text()).not.toContain('۰');
   });
+});
+
+
+it('keeps cart disabled for inquiry-only products even when storefront actions are enabled', () => {
+  const wrapper = mountCard({
+    showCommerceActions: true,
+    product: { id: 101, title: 'B2B inquiry product', retailEnabled: false, prices: [] },
+  });
+  expect(wrapper.find('.product-wishlist').exists()).toBe(true);
+  expect(wrapper.find('[data-label="افزودن به سبد"]').exists()).toBe(false);
 });
