@@ -1,6 +1,12 @@
 const ctrl = require('./banner.controller');
 const { requireExactAccessType, requirePermission } = require('../../middlewares/rbac');
 
+async function requirePublishPermission(request, reply) {
+  if (request.body?.status === 'PUBLISHED') {
+    return requirePermission('banners.publish')(request, reply);
+  }
+}
+
 const idParams = { type: 'object', required: ['id'], properties: { id: { type: 'integer', minimum: 1 } } };
 const bannerProperties = {
   title: { type: 'string', minLength: 1, maxLength: 120 },
@@ -28,11 +34,11 @@ async function bannerRoutes(fastify) {
     schema: { params: idParams, tags: ['Banners'] },
   }, ctrl.getAdmin);
   fastify.post('/manage', {
-    onRequest: [fastify.authenticate], preHandler: [requireExactAccessType('STAFF'), requirePermission('banners.create')],
+    onRequest: [fastify.authenticate], preHandler: [requireExactAccessType('STAFF'), requirePermission('banners.create'), requirePublishPermission],
     schema: { tags: ['Banners'], body: { type: 'object', required: ['title', 'imageUrl'], additionalProperties: false, properties: bannerProperties } },
   }, ctrl.create);
   fastify.patch('/manage/:id', {
-    onRequest: [fastify.authenticate], preHandler: [requireExactAccessType('STAFF'), requirePermission('banners.update')],
+    onRequest: [fastify.authenticate], preHandler: [requireExactAccessType('STAFF'), requirePermission('banners.update'), requirePublishPermission],
     schema: { params: idParams, tags: ['Banners'], body: { type: 'object', minProperties: 1, additionalProperties: false, properties: bannerProperties } },
   }, ctrl.update);
   fastify.delete('/manage/:id', {

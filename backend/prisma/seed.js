@@ -267,7 +267,8 @@ const PERMISSIONS = [
   // Banners
   { name: 'banners.create', label: 'ایجاد بنر',   group: 'بنرها', description: 'ایجاد بنر تبلیغاتی یا اطلاع‌رسانی.' },
   { name: 'banners.read',   label: 'مشاهده بنرها', group: 'بنرها', description: 'مشاهده بنرها.' },
-  { name: 'banners.update', label: 'ویرایش بنر',  group: 'بنرها', description: 'ویرایش بنرها.' },
+  { name: 'banners.update', label: 'ویرایش بنر',  group: 'بنرها', description: 'ویرایش اطلاعات بنرها.' },
+  { name: 'banners.publish', label: 'انتشار بنر', group: 'بنرها', description: 'انتشار یا فعال‌سازی عمومی بنرها.' },
   { name: 'banners.delete', label: 'حذف بنر',     group: 'بنرها', description: 'حذف بنرها.' },
 
   // Media
@@ -383,7 +384,7 @@ const ROLE_PERMISSIONS = {
     'notifications.read', 'notifications.send', 'notifications.delete',
     'tickets.create', 'tickets.read', 'tickets.update', 'tickets.reply', 'tickets.close',
     'system_settings.manage',
-    'banners.create', 'banners.read', 'banners.update', 'banners.delete',
+    'banners.create', 'banners.read', 'banners.update', 'banners.publish', 'banners.delete',
     'media.upload', 'media.read', 'media.delete',
     'audit_logs.read',
 

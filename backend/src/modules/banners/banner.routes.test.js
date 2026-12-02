@@ -87,6 +87,58 @@ test('staff with banners.create can create a valid banner', async () => {
   await app.close();
 });
 
+test('staff cannot publish a banner with create permission alone', async () => {
+  const app = await buildApp();
+  const response = await app.inject({
+    method: 'POST',
+    url: '/api/v1/banners/manage',
+    headers: header('STAFF', ['banners.create']),
+    payload: { title: 'جشنواره', imageUrl: '/uploads/banners/test.webp', status: 'PUBLISHED' },
+  });
+  assert.equal(response.statusCode, 403);
+  assert.equal(calls.create, undefined);
+  await app.close();
+});
+
+test('staff with banners.create and banners.publish can create a published banner', async () => {
+  const app = await buildApp();
+  const response = await app.inject({
+    method: 'POST',
+    url: '/api/v1/banners/manage',
+    headers: header('STAFF', ['banners.create', 'banners.publish']),
+    payload: { title: 'جشنواره', imageUrl: '/uploads/banners/test.webp', status: 'PUBLISHED' },
+  });
+  assert.equal(response.statusCode, 201);
+  assert.ok(calls.create);
+  await app.close();
+});
+
+test('staff cannot publish a banner through update permission alone', async () => {
+  const app = await buildApp();
+  const response = await app.inject({
+    method: 'PATCH',
+    url: '/api/v1/banners/manage/1',
+    headers: header('STAFF', ['banners.update']),
+    payload: { status: 'PUBLISHED' },
+  });
+  assert.equal(response.statusCode, 403);
+  assert.equal(calls.update, undefined);
+  await app.close();
+});
+
+test('staff with banners.update and banners.publish can publish a banner', async () => {
+  const app = await buildApp();
+  const response = await app.inject({
+    method: 'PATCH',
+    url: '/api/v1/banners/manage/1',
+    headers: header('STAFF', ['banners.update', 'banners.publish']),
+    payload: { status: 'PUBLISHED' },
+  });
+  assert.equal(response.statusCode, 200);
+  assert.ok(calls.update);
+  await app.close();
+});
+
 test('invalid create payload is rejected by route schema', async () => {
   const app = await buildApp();
   const response = await app.inject({ method: 'POST', url: '/api/v1/banners/manage', headers: header('STAFF', ['banners.create']), payload: { title: 'جشنواره' } });
