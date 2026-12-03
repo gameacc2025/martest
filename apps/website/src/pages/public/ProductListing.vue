@@ -55,11 +55,21 @@ const canRetailPurchase = computed(() => !authStore.isAuthenticated || authStore
 const canCreateInquiry = computed(() => authStore.isAuthenticated
   && !authStore.isCustomer
   && authStore.hasAnyPermission(['inquiries.create', 'leads.create']))
-const visibleProducts = computed(() => products.value.filter((product) => {
-  const categoryId = product.categoryId ?? product.category?.id
-  return !selectedCategories.value.length
-    || selectedCategories.value.some((id) => String(id) === String(categoryId))
-}))
+const visibleProducts = computed(() => {
+  const filtered = products.value.filter((product) => {
+    const categoryId = product.categoryId ?? product.category?.id
+    return !selectedCategories.value.length
+      || selectedCategories.value.some((id) => String(id) === String(categoryId))
+  })
+  if (sortMode.value !== 'price') return filtered
+  return [...filtered].sort((left, right) => {
+    const leftPrice = retailUnitPrice(left)
+    const rightPrice = retailUnitPrice(right)
+    const normalizedLeft = leftPrice == null ? Number.POSITIVE_INFINITY : leftPrice
+    const normalizedRight = rightPrice == null ? Number.POSITIVE_INFINITY : rightPrice
+    return normalizedLeft - normalizedRight
+  })
+})
 function title(product) { return product?.title || product?.name || 'محصول بدون عنوان' }
 function brand(product) { return product?.brand || product?.company?.name || '—' }
 function sku(product) { return product?.sku || product?.SKU || product?.catalogCode || '—' }
@@ -142,6 +152,9 @@ function clearFilters() {
 }
 function changeSort(value) {
   sortMode.value = value
+  // Price ordering is intentionally page-local: the public API does not
+  // support price sorting, so retain the current result set and sort it here.
+  if (value === 'price') return
   applyFilters()
 }
 function changePage(next) { page.value = Math.min(totalPages.value, Math.max(1, next)); loadProducts() }
