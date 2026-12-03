@@ -939,10 +939,10 @@ async function listProducts({ skip, take, filters = {}, caller, publicOnly = fal
     priceTierConditions.push({
       minQuantity: 1,
       price: { gt: 0 },
-      AND: [
-        { OR: [{ validFrom: null }, { validFrom: { lte: now } }] },
-        { OR: [{ validTo: null }, { validTo: { gte: now } }] },
-      ],
+      // ProductPriceTier.validFrom is required (default now), so a null
+      // branch is invalid in Prisma's generated where input.
+      validFrom: { lte: now },
+      OR: [{ validTo: null }, { validTo: { gte: now } }],
     });
   }
   if (priceTierConditions.length > 0) {
