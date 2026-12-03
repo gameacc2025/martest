@@ -3,30 +3,32 @@
 **Updated:** 2026-12-03  
 **Repository:** `gameacc2025/martest`  
 **Branch:** existing `main` only  
-**Latest verified code SHA:** `1507c796661812727ad46cb81112e932391a26e8`  
-**Latest documentation-only commit:** `08c25994aa680d7d6cda887defd5d7e19fb59fdc`
+**Latest verified code SHA:** `e38a422926af48b9dababf6ac4b5cc3a423bb27f`  
+**Latest documentation-only commit:** `c43fe0bb68e0d58798d998f4bc7f33bc4120609c`
 
 ## Verified acceptance
 
-- **CI PASS:** [47148882883](https://github.com/gameacc2025/martest/actions/runs/47148882883) — 87 frontend/shared test files, 1,983 backend tests, 18 architecture/session tests; all three application builds passed.
-- **Migration PASS:** [47148883183](https://github.com/gameacc2025/martest/actions/runs/47148883183) — 21 migrations applied to fresh PostgreSQL; 101 Prisma models / 102 PostgreSQL tables; schema parity and all 101 model-table / 1,009 scalar-column comments passed.
-- **Runtime + Browser PASS:** [47148882851](https://github.com/gameacc2025/martest/actions/runs/47148882851) — Compose health, migrations, model parity, seeds twice, retail seed idempotency, catalog/checkout, B2C order/sandbox-payment/reservation, price-tier/inventory concurrency, notification idempotency, CRM transaction/concurrency, role grants, 12/12 Playwright tests and teardown.
+- **CI PASS:** [47150360353](https://github.com/gameacc2025/martest/actions/runs/47150360353) — 87 frontend/shared test files, 1,985 backend tests, 18 architecture/session tests; all three application builds passed.
+- **Migration PASS:** [47150360089](https://github.com/gameacc2025/martest/actions/runs/47150360089) — 21 migrations applied to fresh PostgreSQL; 101 Prisma models / 102 PostgreSQL tables; schema parity and all 101 model-table / 1,009 scalar-column comments passed.
+- **Runtime + Browser PASS:** [47150359666](https://github.com/gameacc2025/martest/actions/runs/47150359666) — Compose health, migrations, model parity, seeds twice, retail seed idempotency, catalog/checkout, B2C order/sandbox-payment/reservation, price-tier/inventory concurrency, notification idempotency, CRM transaction/concurrency, role grants, 12/12 Playwright tests and teardown.
 
-## Completed in the latest pass
+## Completed in the latest passes
 
 - Company lifecycle RBAC: `ACTIVE` requires `companies.activate`; `INACTIVE` and `SUSPENDED` require `companies.deactivate`. Opposite-direction permission escalation is denied and covered by route tests.
-- User access AuditLog: `setAccessActive` now selects the previous `AccessProfile.isActive`; audit metadata records exact before/after values and has regression coverage.
-- PostgreSQL metadata: the latest forward-only migration and verifier ensure every Prisma model table and scalar column has a non-empty PostgreSQL comment.
-- Existing B2B and B2C flows remain active in parallel; the latest runtime/browser acceptance passes both B2B RFQ and B2C sandbox order flows.
+- User access AuditLog: `setAccessActive` records the previous and next `AccessProfile.isActive` values.
+- Support attachments: download/delete storage keys are restricted to one filename under the support attachment root; traversal or corrupted keys fail closed.
+- Support attachment deletion: DB metadata commits before physical file removal, preventing data loss when the transaction aborts. Tests cover traversal and simulated rollback.
+- PostgreSQL metadata: forward-only migration and verifier ensure every Prisma model table and scalar column has a non-empty PostgreSQL comment.
+- B2B and B2C remain active together; latest runtime/browser acceptance covers B2C order/payment and B2B RFQ.
 
 ## Next tasks — priority order
 
 ### P0 — Security and tenant isolation
-1. Continue route-wide IDOR/tenant audit for Support, CRM, Address, Company and remaining domains; do not infer complete coverage from Product/CMS/Support spot checks.
+1. Continue route-wide IDOR/tenant audit for CRM, Address, Company, Support and remaining domains.
 2. For every nested resource, verify parent and child ownership in the same query or transaction for read/update/delete/download operations.
-3. Review staff overrides: require STAFF access context, not merely a SUPER_ADMIN role string; verify all status transitions use direction-specific permissions.
-4. Audit every rich HTML/Markdown consumer and API response. Confirm sanitization occurs before public delivery, then add stored-XSS regression cases for each sink.
-5. Review attachment storage path containment, authorization, visibility and deletion consistency.
+3. Review staff overrides: require STAFF access context, not merely a SUPER_ADMIN role string; verify all state transitions use direction-specific permissions.
+4. Audit every rich HTML/Markdown consumer and API response. Confirm sanitization before public delivery and add stored-XSS regression cases for each sink.
+5. Recheck attachment authorization, visibility and storage-path invariants as new upload surfaces are added.
 
 ### P1 — Reporting and product quality
 1. F2 reporting: obtain owner-approved date range, timezone, currency aggregation and performance SLO before changing report semantics. Current all-time reports must be labelled honestly.
