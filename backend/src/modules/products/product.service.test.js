@@ -705,10 +705,13 @@ test('listProducts: retailPurchasable requires an active minQuantity=1 price tie
   assert.deepEqual(conditions[0], { price: { gt: 0, gte: 100 } });
   assert.equal(conditions[1].minQuantity, 1);
   assert.deepEqual(conditions[1].price, { gt: 0 });
-  assert.equal(conditions[1].AND.length, 2);
-  const validFromCutoff = conditions[1].AND[0].OR[1].validFrom.lte;
-  const validToCutoff = conditions[1].AND[1].OR[1].validTo.gte;
+  const validFromCutoff = conditions[1].validFrom.lte;
+  const validToCutoff = conditions[1].OR[1].validTo.gte;
   assert.ok(validFromCutoff instanceof Date);
+  assert.deepEqual(conditions[1].OR, [
+    { validTo: null },
+    { validTo: { gte: validFromCutoff } },
+  ]);
   assert.equal(validToCutoff.getTime(), validFromCutoff.getTime());
 });
 
