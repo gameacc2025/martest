@@ -93,7 +93,7 @@ test('list: forwards pagination + filters + caller to the service', async () => 
 
   const [opts] = calls.listProducts;
   assert.deepEqual(opts.filters, {
-    search: 'x', companyId: '3', categoryId: undefined, status: undefined,
+    search: 'x', companyId: '3', categoryId: undefined, brand: undefined, status: undefined,
     minPrice: undefined, maxPrice: undefined, featured: undefined, retailEnabled: undefined, sortBy: undefined, sortOrder: undefined,
   });
   assert.equal(opts.caller, user);
@@ -112,7 +112,7 @@ test('list: forwards price, featured, and sorting query filters', async () => {
   }), reply);
 
   assert.deepEqual(calls.listProducts[0].filters, {
-    search: undefined, companyId: undefined, categoryId: undefined, status: undefined,
+    search: undefined, companyId: undefined, categoryId: undefined, brand: undefined, status: undefined,
     minPrice: '100', maxPrice: '500', featured: 'true', retailEnabled: undefined, sortBy: 'title', sortOrder: 'asc',
   });
 });
