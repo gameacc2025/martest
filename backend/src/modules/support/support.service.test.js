@@ -360,6 +360,32 @@ test('downloadAttachment: staff can download internal attachments', async () => 
   fs.promises.access = originalAccess;
 });
 
+test('downloadAttachment: rejects a corrupted storage key that escapes the support root', async () => {
+  reset();
+  mockPrisma.supportTicket.findFirst = async () => ({ id: 1, status: 'OPEN', requesterUserId: 12, requesterCompanyId: null, assignedUserId: null, assignedQueueId: null });
+  mockPrisma.supportAttachment.findFirst = async () => ({
+    id: 1,
+    storageKey: '/support/attachments/../../../../etc/passwd',
+    originalName: 'test.pdf',
+    mimeType: 'application/pdf',
+    sizeBytes: 1024,
+    status: 'AVAILABLE',
+    message: { visibility: 'PUBLIC', ticketId: 1 },
+  });
+  const originalAccess = fs.promises.access;
+  let accessed = false;
+  fs.promises.access = async () => { accessed = true; };
+  try {
+    await assert.rejects(
+      () => service.downloadAttachment({ id: '12', accessType: 'CUSTOMER' }, '1', '1', '1'),
+      (error) => error.code === 'SUPPORT_ATTACHMENT_NOT_FOUND' && error.statusCode === 404,
+    );
+    assert.equal(accessed, false, 'filesystem must not be probed for an out-of-root key');
+  } finally {
+    fs.promises.access = originalAccess;
+  }
+});
+
 test('downloadAttachment: rejects unavailable attachment status', async () => {
   reset();
   mockPrisma.supportTicket.findFirst = async () => ({ id: 1, status: 'OPEN', requesterUserId: 12, requesterCompanyId: null, assignedUserId: null, assignedQueueId: null });
@@ -446,6 +472,34 @@ test('deleteAttachment: uploader can delete', async () => {
   const result = await service.deleteAttachment({ id: '12', accessType: 'CUSTOMER' }, '1', '1', '1');
   assert.ok(result.success);
   assert.equal(calls.transaction.length, 1);
+});
+
+test('deleteAttachment: does not remove the file when the database transaction fails', async () => {
+  reset();
+  mockPrisma.supportTicket.findFirst = async () => ({ id: 1 });
+  mockPrisma.supportAttachment.findFirst = async () => ({
+    id: 1,
+    uploadedByUserId: 12,
+    storageKey: '/support/attachments/test.pdf',
+    message: { ticketId: 1 },
+  });
+  mockPrisma.$transaction = async (fn) => {
+    calls.transaction.push(true);
+    await fn(createMockPrisma());
+    throw new Error('simulated transaction failure');
+  };
+  const originalRm = fs.promises.rm;
+  let removed = false;
+  fs.promises.rm = async () => { removed = true; };
+  try {
+    await assert.rejects(
+      () => service.deleteAttachment({ id: '12', accessType: 'CUSTOMER' }, '1', '1', '1'),
+      /simulated transaction failure/,
+    );
+    assert.equal(removed, false, 'file deletion must happen only after the database transaction commits');
+  } finally {
+    fs.promises.rm = originalRm;
+  }
 });
 
 test('deleteAttachment: staff can delete any attachment', async () => {
