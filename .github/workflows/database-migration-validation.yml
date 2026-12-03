@@ -57,6 +57,10 @@ jobs:
         working-directory: backend
         run: node scripts/verify-schema-parity.js
 
+      - name: Verify every Prisma table and scalar column has a PostgreSQL comment
+        working-directory: backend
+        run: node scripts/verify-database-comments.js
+
       - name: Verify migration state
         working-directory: backend
         run: npx prisma migrate status
