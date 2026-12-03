@@ -195,64 +195,81 @@ describe('Website Product Listing — Telecom Market.html reference', () => {
   })
 })
 
-
-it('loads brands from the public brand API and applies a brand filter across pages', async () => {
-  wrapper = mountListing()
-  await flushPromises()
-  const brandInput = wrapper.find('input[name="catalog-brand"]')
-  expect(brandInput.exists()).toBe(true)
-  await brandInput.setValue()
-  await flushPromises()
-  expect(getProducts).toHaveBeenLastCalledWith(expect.objectContaining({ brand: 'FiberPro' }))
-});
-
-it('reads a homepage brand deep link and sends it to the public products API', async () => {
-  routeState.current.query = { brand: 'FiberPro' }
-  wrapper = mountListing()
-  await flushPromises()
-  expect(getProducts).toHaveBeenCalledWith(expect.objectContaining({ brand: 'FiberPro' }))
-});
-
-it('sorts prices explicitly within the loaded page and delegates featured ordering to the server', async () => {
-  getProducts.mockResolvedValueOnce({
-    data: [
-      productFixture({ id: 42, title: 'گران‌تر', retailEnabled: true, finalPrice: 2000000, prices: [{ price: 2000000 }] }),
-      productFixture({ id: 43, title: 'ارزان‌تر', retailEnabled: true, finalPrice: 900000, prices: [{ price: 900000 }] }),
-    ],
-    meta: { total: 2, totalPages: 1 },
+describe('Storefront enhancements', () => {
+  let wrapper
+  beforeEach(() => {
+    vi.clearAllMocks()
+    routeState.current = reactive({ name: 'products', query: { category: '7' } })
+    authState.isAuthenticated = false
+    authState.isCustomer = false
+    hasAnyPermission.mockReset().mockReturnValue(false)
+    getCategories.mockResolvedValue([{ id: 7, nameFa: 'فیبر نوری', productCount: 12 }])
+    getBrands.mockResolvedValue([{ id: 'FiberPro', name: 'FiberPro', productCount: 6 }])
+    getProducts.mockResolvedValue({ data: [productFixture()], meta: { page: 1, limit: 24, total: 1, totalPages: 1 } })
+    getRetailCatalog.mockResolvedValue({ data: [productFixture()], meta: { page: 1, limit: 24, total: 1, totalPages: 1 } })
   })
-  wrapper = mountListing()
-  await flushPromises()
-  const sort = wrapper.find('.bar select')
-  await sort.setValue('price')
-  await flushPromises()
-  expect(getProducts).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'createdAt', sortOrder: 'desc' }))
-  expect(wrapper.findAll('.p h3').map(node => node.text())).toEqual(['ارزان‌تر', 'گران‌تر'])
-  await sort.setValue('featured')
-  await flushPromises()
-  expect(getProducts).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'isFeatured', sortOrder: 'desc' }))
-});
-
-it('compares up to three already-loaded products without persistence', async () => {
-  getProducts.mockResolvedValueOnce({
-    data: [
-      productFixture({ id: 42 }),
-      productFixture({ id: 43, title: 'روتر دوم' }),
-      productFixture({ id: 44, title: 'روتر سوم' }),
-      productFixture({ id: 45, title: 'روتر چهارم' }),
-    ],
-    meta: { total: 4, totalPages: 1 },
-  })
-  wrapper = mountListing()
-  await flushPromises()
-  const buttons = wrapper.findAll('.compare-toggle')
-  await buttons[0].trigger('click')
-  await buttons[1].trigger('click')
-  expect(wrapper.find('.compare-toolbar').exists()).toBe(true)
-  await wrapper.find('.compare-toolbar .btn.b1').trigger('click')
-  expect(wrapper.find('.compare-table-wrap table').exists()).toBe(true)
-  await buttons[2].trigger('click')
-  await buttons[3].trigger('click')
-  expect(wrapper.find('.compare-error').text()).toContain('حداکثر سه محصول')
-  expect(wrapper.text()).toContain('ذخیره‌سازی دائمی ندارد')
-});
+  afterEach(() => { wrapper?.unmount(); wrapper = undefined })
+  
+  
+  it('loads brands from the public brand API and applies a brand filter across pages', async () => {
+    wrapper = mountListing()
+    await flushPromises()
+    const brandInput = wrapper.find('input[name="catalog-brand"]')
+    expect(brandInput.exists()).toBe(true)
+    await brandInput.setValue()
+    await flushPromises()
+    expect(getProducts).toHaveBeenLastCalledWith(expect.objectContaining({ brand: 'FiberPro' }))
+  });
+  
+  it('reads a homepage brand deep link and sends it to the public products API', async () => {
+    routeState.current.query = { brand: 'FiberPro' }
+    wrapper = mountListing()
+    await flushPromises()
+    expect(getProducts).toHaveBeenCalledWith(expect.objectContaining({ brand: 'FiberPro' }))
+  });
+  
+  it('sorts prices explicitly within the loaded page and delegates featured ordering to the server', async () => {
+    getProducts.mockResolvedValueOnce({
+      data: [
+        productFixture({ id: 42, title: 'گران‌تر', retailEnabled: true, finalPrice: 2000000, prices: [{ price: 2000000 }] }),
+        productFixture({ id: 43, title: 'ارزان‌تر', retailEnabled: true, finalPrice: 900000, prices: [{ price: 900000 }] }),
+      ],
+      meta: { total: 2, totalPages: 1 },
+    })
+    wrapper = mountListing()
+    await flushPromises()
+    const sort = wrapper.find('.bar select')
+    await sort.setValue('price')
+    await flushPromises()
+    expect(getProducts).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'createdAt', sortOrder: 'desc' }))
+    expect(wrapper.findAll('.p h3').map(node => node.text())).toEqual(['ارزان‌تر', 'گران‌تر'])
+    await sort.setValue('featured')
+    await flushPromises()
+    expect(getProducts).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'isFeatured', sortOrder: 'desc' }))
+  });
+  
+  it('compares up to three already-loaded products without persistence', async () => {
+    getProducts.mockResolvedValueOnce({
+      data: [
+        productFixture({ id: 42 }),
+        productFixture({ id: 43, title: 'روتر دوم' }),
+        productFixture({ id: 44, title: 'روتر سوم' }),
+        productFixture({ id: 45, title: 'روتر چهارم' }),
+      ],
+      meta: { total: 4, totalPages: 1 },
+    })
+    wrapper = mountListing()
+    await flushPromises()
+    const buttons = wrapper.findAll('.compare-toggle')
+    await buttons[0].trigger('click')
+    await buttons[1].trigger('click')
+    expect(wrapper.find('.compare-toolbar').exists()).toBe(true)
+    await wrapper.find('.compare-toolbar .btn.b1').trigger('click')
+    expect(wrapper.find('.compare-table-wrap table').exists()).toBe(true)
+    await buttons[2].trigger('click')
+    await buttons[3].trigger('click')
+    expect(wrapper.find('.compare-error').text()).toContain('حداکثر سه محصول')
+    expect(wrapper.text()).toContain('ذخیره‌سازی دائمی ندارد')
+  });
+  
+})
