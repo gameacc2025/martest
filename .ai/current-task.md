@@ -4,7 +4,7 @@
 **Repository:** `gameacc2025/martest`  
 **Branch:** existing `main` only  
 **Latest verified code SHA:** `e38a422926af48b9dababf6ac4b5cc3a423bb27f`  
-**Latest documentation-only commit:** `c43fe0bb68e0d58798d998f4bc7f33bc4120609c`
+**Latest documentation-only commit:** `347655d4f078799ae5c23b8c264fd0f3fc1f91ea`
 
 ## Verified acceptance
 
