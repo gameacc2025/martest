@@ -203,7 +203,12 @@ const auditPath = injectMock('../audit/audit.service', {
 });
 const service = require('./product.service');
 
-test.beforeEach(() => resetMocks());
+const defaultProductMethods = { ...mockPrisma.product };
+
+test.beforeEach(() => {
+  resetMocks();
+  Object.assign(mockPrisma.product, defaultProductMethods);
+});
 
 // ── Callers used across tests ────────────────────────────────
 const superAdmin = { id: 1, roles: ['SUPER_ADMIN'], permissions: ['*'], accessType: 'STAFF' };
@@ -699,11 +704,12 @@ test('listProducts: retailPurchasable requires an active minQuantity=1 price tie
   assert.equal(conditions.length, 2);
   assert.deepEqual(conditions[0], { price: { gt: 0, gte: 100 } });
   assert.equal(conditions[1].minQuantity, 1);
-  assert.ok(conditions[1].validFrom.lte instanceof Date);
-  assert.deepEqual(conditions[1].OR, [
-    { validTo: null },
-    { validTo: { gte: conditions[1].validFrom.lte } },
-  ]);
+  assert.deepEqual(conditions[1].price, { gt: 0 });
+  assert.equal(conditions[1].AND.length, 2);
+  const validFromCutoff = conditions[1].AND[0].OR[1].validFrom.lte;
+  const validToCutoff = conditions[1].AND[1].OR[1].validTo.gte;
+  assert.ok(validFromCutoff instanceof Date);
+  assert.equal(validToCutoff.getTime(), validFromCutoff.getTime());
 });
 
 test('listProducts: applies price range, featured flag, and allowlisted sorting without weakening public visibility', async () => {
