@@ -1,13 +1,15 @@
 ## 2026-12-03 — Current execution status (authoritative)
 
-- **Latest verified code SHA:** `580169fd91d7812cab65bb40f11eb3cb53045ab9` on the existing `main` branch. B2B and B2C remain active in parallel.
-- **CI PASS:** [47146723811](https://github.com/gameacc2025/martest/actions/runs/47146723811) — 87 frontend/shared test files passed, 1,980 backend tests passed, 18 architecture/session tests passed; Website, Company and Admin builds passed.
-- **Database Migration PASS:** [47146723777](https://github.com/gameacc2025/martest/actions/runs/47146723777) — all 20 migrations applied on fresh PostgreSQL; 101 Prisma models and 102 database tables checked; every non-ignored Prisma model has a migrated table.
-- **Runtime + Browser PASS:** [47146723882](https://github.com/gameacc2025/martest/actions/runs/47146723882) — Compose health, migrations/parity, all development seeds twice, retail seed idempotency (90 demo balances and immutable receipt movements unchanged), public retail catalog/checkout preview, PostgreSQL order/sandbox-payment/reservation lifecycle, price-tier and inventory concurrency, notification idempotency, CRM conversion/merge/rollback, AD-1/AD-3 role grants, and 12/12 Playwright tests; teardown succeeded.
-- **Important fixes in this pass:** corrected the retail price-tier Prisma predicate to respect required `ProductPriceTier.validFrom`; retail filter validation now returns `INVALID_RETAIL_FILTER`; price sorting is genuinely page-local; product-service tests restore mocks between tests; route count and controller filter expectations are current; Storefront/CMS regression tests and visible legal section headings are corrected.
-- **B2C Admin oversight:** read-only exception filtering and safe webhook verification/processing state are implemented. No retry, payment mutation, cancellation or refund action is exposed.
-- **Not verified here:** the owner's Windows workspace, local Docker daemon, local/shared PostgreSQL and production environment. GitHub-hosted disposable runtime does not prove those environments are upgraded.
-- **Remaining release gates:** exhaustive route-wide tenant/IDOR and XSS consumer audit; F2 reporting semantics and performance SLO; F3–F5 route-wide visual/RTL/contrast/keyboard/zoom/reflow audit; SMTP/Twilio real-provider tests; AuditLog retention/legal decision; live payment, cancellation, returns, refunds, finance/settlement and production deployment. Do not invent owner/legal/provider decisions.
+- **Latest verified main SHA:** `1507c796661812727ad46cb81112e932391a26e8`. All implementation and documentation changes remain on the existing `main` branch.
+- **CI PASS:** [47148882883](https://github.com/gameacc2025/martest/actions/runs/47148882883) — 87 frontend/shared test files, 1,983 backend tests, 18 architecture/session tests; Website, Company and Admin production builds passed.
+- **Database Migration PASS:** [47148883183](https://github.com/gameacc2025/martest/actions/runs/47148883183) — all 21 migrations applied to fresh PostgreSQL; 101 Prisma models / 102 PostgreSQL tables; schema parity passed; all 101 model tables and 1,009 scalar columns have PostgreSQL comments.
+- **Runtime + Browser PASS:** [47148882851](https://github.com/gameacc2025/martest/actions/runs/47148882851) — Compose health, migration/parity, all development seeds twice, 90 retail balances and immutable receipt movements unchanged, public catalog/checkout preview, B2C order/sandbox-payment/reservation lifecycle, price-tier and inventory concurrency, notification idempotency, CRM conversion/merge/rollback, AD-1/AD-3 grants, 12/12 Playwright tests and teardown.
+- **P0 RBAC fix:** company status changes now require `companies.activate` only for `ACTIVE`, and `companies.deactivate` for `INACTIVE` / `SUSPENDED`. Regression tests prove each permission cannot perform the opposite transition.
+- **Audit integrity fix:** user access-state audit now fetches and records the prior `AccessProfile.isActive` value; regression test asserts both before and after values.
+- **Database metadata:** the latest forward-only migration and verifier ensure PostgreSQL comments cover all Prisma model tables and scalar columns. The migration changes metadata only, not application data or table structure.
+- **Not verified:** owner-local Windows workspace, local Docker daemon, local/shared PostgreSQL and production. GitHub-hosted disposable runtime is not evidence those environments have been upgraded.
+- **Remaining gates:** exhaustive route-wide tenant/IDOR and XSS consumer audit; F2 reporting semantics/performance SLO; F3–F5 visual/RTL/contrast/keyboard/zoom/reflow audit; real SMTP/Twilio delivery; AuditLog retention/legal policy; live payment, cancellation, returns/refunds, finance/settlement and production approval. Do not infer owner/legal/provider decisions.
+
 
 ---
 
@@ -1031,3 +1033,18 @@ Still open / blocked:
 - The browser acceptance explicitly confirms B2C customer order + sandbox payment coexist with B2B company RFQ creation.
 
 **Still open:** route-wide tenant/IDOR and XSS consumer audit; F2 reporting semantics/performance contract; F3–F5 full visual/accessibility/RTL/zoom/reflow audit; real SMTP/Twilio providers; owner-local Windows/Docker/shared DB; AuditLog retention/legal policy; live payments, cancellation, returns/refunds, settlement and production approval. Do not infer owner/legal/provider approval.
+
+
+## 2026-12-03 — Company lifecycle RBAC and user audit-state integrity
+
+- **Finding P0/P1:** `PATCH /companies/:id/status` accepted either `companies.activate` or `companies.deactivate` for every target status. A caller with only activation permission could suspend/deactivate a company; a caller with only deactivation permission could activate one.
+- **Fix:** route now resolves the required permission from the requested state: `ACTIVE` requires `companies.activate`; `INACTIVE` and `SUSPENDED` require `companies.deactivate`. STAFF-context gate remains in place; COMPANY/CUSTOMER contexts cannot invoke lifecycle changes.
+- **Regression coverage:** route integration tests cover activation-only success, activation-only suspension denial and deactivation-only activation denial. Existing wildcard and non-STAFF boundary tests remain.
+- **Finding:** `setAccessActive` audit snapshots read `existing.accessProfile.isActive`, but the Prisma select did not fetch that field, leaving the prior state undefined in AuditLog metadata.
+- **Fix and regression coverage:** added `isActive` to the selected AccessProfile fields; test asserts `metadata.before.accessActive === true` and `metadata.after.accessActive === false`.
+- **Code commits:** `b2fbc9d8bf579d76cd020a5603912e885619c6ab`, `bacf8eab149cad1e38a31cf0c60c4b5632a53450`, `468247964665c4cd69f6053e592860b8387c668d`, `a6fc2d1267b968c237708651596d115d38a01c84`.
+- **Exact verified main SHA:** `1507c796661812727ad46cb81112e932391a26e8` (includes the subsequent database-comment coverage commit).
+- **CI PASS:** [47148882883](https://github.com/gameacc2025/martest/actions/runs/47148882883) — 87 frontend/shared files, 1,983 backend tests, 18 architecture/session tests, all three application builds.
+- **Fresh PostgreSQL PASS:** [47148883183](https://github.com/gameacc2025/martest/actions/runs/47148883183) — 21 migrations; 101 Prisma models; 102 PostgreSQL tables; all 1,009 scalar columns and 101 model tables have comments.
+- **Runtime + Browser PASS:** [47148882851](https://github.com/gameacc2025/martest/actions/runs/47148882851) — migrations/parity, seed idempotency, retail catalog/order/payment/reservation, concurrency, notification idempotency, CRM transaction/concurrency, role grants, 12/12 browser tests and successful teardown.
+- **Next:** continue route-wide tenant/IDOR review for Support, CRM and remaining nested resources; then audit every HTML/Markdown consumer. Keep B2B and B2C active together.
