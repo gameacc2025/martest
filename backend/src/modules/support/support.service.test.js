@@ -277,6 +277,35 @@ test('uploadAttachment: staff can attach to any message', async () => {
   assert.equal(calls.transaction.length, 1);
 });
 
+test('uploadAttachment: removes the stored file when the database transaction fails', async () => {
+  reset();
+  mockPrisma.supportTicket.findFirst = async () => ({ id: 1, status: 'OPEN', requesterUserId: 12, requesterCompanyId: null, assignedUserId: null, assignedQueueId: null });
+  mockPrisma.supportMessage.findFirst = async () => ({ id: 1, senderUserId: 12, visibility: 'PUBLIC', ticketId: 1 });
+
+  const originalTransaction = mockPrisma.$transaction;
+  const originalRm = fs.promises.rm;
+  const removedPaths = [];
+  mockPrisma.$transaction = async () => { throw new Error('simulated database failure'); };
+  fs.promises.rm = async (...args) => {
+    removedPaths.push(args[0]);
+    return originalRm.apply(fs.promises, args);
+  };
+
+  try {
+    const fakeFile = { filename: 'rollback.pdf', mimetype: 'application/pdf', file: require('stream').Readable.from(['test']) };
+    await assert.rejects(
+      () => service.uploadAttachment({ id: '12', accessType: 'CUSTOMER' }, '1', '1', fakeFile),
+      /simulated database failure/,
+    );
+    assert.equal(removedPaths.length, 1, 'the newly stored file must be removed after transaction rollback');
+    assert.match(removedPaths[0], /uploads[\\/]support[\\/]attachments[\\/]/);
+    assert.equal(calls.attachment.some((call) => call.op === 'create'), false);
+  } finally {
+    mockPrisma.$transaction = originalTransaction;
+    fs.promises.rm = originalRm;
+  }
+});
+
 test('downloadAttachment: enforces the message ID in the nested resource path', async () => {
   reset();
   mockPrisma.supportTicket.findFirst = async () => ({ id: 1, requesterUserId: 12, requesterCompanyId: null, assignedUserId: null });

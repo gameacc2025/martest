@@ -961,40 +961,48 @@ async function uploadAttachment(user, ticketId, messageId, file) {
 
   const stored = await saveUploadedFile(file, 'attachments', MAX_ATTACHMENT_BYTES);
 
-  return prisma.$transaction(async (tx) => {
-    const attachment = await tx.supportAttachment.create({
-      data: {
-        messageId: message.id,
-        uploadedByUserId: ctx.userId,
-        storageKey: stored.storageKey,
-        originalName: file.filename,
-        mimeType: file.mimetype,
-        sizeBytes: stored.bytes,
-        checksum: stored.checksum,
-        status: 'AVAILABLE',
-      },
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const attachment = await tx.supportAttachment.create({
+        data: {
+          messageId: message.id,
+          uploadedByUserId: ctx.userId,
+          storageKey: stored.storageKey,
+          originalName: file.filename,
+          mimeType: file.mimetype,
+          sizeBytes: stored.bytes,
+          checksum: stored.checksum,
+          status: 'AVAILABLE',
+        },
+      });
+
+      // Notify ticket participants if message is public
+      if (message.visibility === 'PUBLIC') {
+        const recipientIds = [];
+        if (ticket.requesterUserId && ticket.requesterUserId !== ctx.userId) {
+          recipientIds.push(ticket.requesterUserId);
+        }
+        if (ticket.assignedUserId && ticket.assignedUserId !== ctx.userId) {
+          recipientIds.push(ticket.assignedUserId);
+        }
+        if (recipientIds.length > 0) {
+          await dispatchNotification('SUPPORT_MESSAGE_RECEIVED', recipientIds, {
+            ticket,
+            message: { ...message, attachments: [attachment] },
+            sender: user,
+          }, { tx, dedupeKey: (uid) => `ticket-message:${ticket.id}:${message.id}-${uid}` });
+        }
+      }
+
+      return attachment;
     });
-
-    // Notify ticket participants if message is public
-    if (message.visibility === 'PUBLIC') {
-      const recipientIds = [];
-      if (ticket.requesterUserId && ticket.requesterUserId !== ctx.userId) {
-        recipientIds.push(ticket.requesterUserId);
-      }
-      if (ticket.assignedUserId && ticket.assignedUserId !== ctx.userId) {
-        recipientIds.push(ticket.assignedUserId);
-      }
-      if (recipientIds.length > 0) {
-        await dispatchNotification('SUPPORT_MESSAGE_RECEIVED', recipientIds, {
-          ticket,
-          message: { ...message, attachments: [attachment] },
-          sender: user,
-        }, { tx, dedupeKey: (uid) => `ticket-message:${ticket.id}:${message.id}-${uid}` });
-      }
-    }
-
-    return attachment;
-  });
+  } catch (error) {
+    // Filesystem writes cannot participate in the database transaction. If
+    // metadata creation or transactional notification work fails, remove the
+    // newly stored file so no orphaned attachment remains.
+    await removeStoredFile(stored.storageKey);
+    throw error;
+  }
 }
 
 async function downloadAttachment(user, ticketId, messageId, attachmentId) {
