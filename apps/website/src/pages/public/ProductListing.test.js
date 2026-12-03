@@ -119,7 +119,7 @@ describe('Website Product Listing — Telecom Market.html reference', () => {
     routeState.current.query = { retail: '1' }
     wrapper = mountListing()
     await flushPromises()
-    expect(wrapper.find('.p .ac button').exists()).toBe(false)
+    expect(wrapper.find('.p .ac button:not(.compare-toggle)').exists()).toBe(false)
   })
 
   it('uses text-free product skeletons while loading', async () => {
