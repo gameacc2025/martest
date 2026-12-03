@@ -483,6 +483,7 @@ test('deleteAttachment: does not remove the file when the database transaction f
     storageKey: '/support/attachments/test.pdf',
     message: { ticketId: 1 },
   });
+  const originalTransaction = mockPrisma.$transaction;
   mockPrisma.$transaction = async (fn) => {
     calls.transaction.push(true);
     await fn(createMockPrisma());
@@ -499,6 +500,7 @@ test('deleteAttachment: does not remove the file when the database transaction f
     assert.equal(removed, false, 'file deletion must happen only after the database transaction commits');
   } finally {
     fs.promises.rm = originalRm;
+    mockPrisma.$transaction = originalTransaction;
   }
 });
 
