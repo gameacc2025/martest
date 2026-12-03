@@ -911,17 +911,17 @@ async function listProducts({ skip, take, filters = {}, caller, publicOnly = fal
 
   const featured = parseOptionalBoolean(filters.featured);
   if (featured !== undefined) where.isFeatured = featured;
-  const retailEnabled = parseOptionalBoolean(filters.retailEnabled);
-  const retailPurchasable = parseOptionalBoolean(filters.retailPurchasable);
-  if (retailEnabled !== undefined) {
-    const normalizedRetailEnabled = typeof retailEnabled === 'boolean'
-      ? retailEnabled
-      : String(retailEnabled).toLowerCase();
-    if (![true, false, 'true', 'false'].includes(normalizedRetailEnabled)) {
+  let retailEnabled;
+  if (filters.retailEnabled !== undefined) {
+    const value = filters.retailEnabled;
+    if (value === true || value === 'true' || value === '1') retailEnabled = true;
+    else if (value === false || value === 'false' || value === '0') retailEnabled = false;
+    else {
       throw { statusCode: 400, code: 'INVALID_RETAIL_FILTER', message: 'retailEnabled must be true or false.' };
     }
-    where.retailEnabled = normalizedRetailEnabled === true || normalizedRetailEnabled === 'true';
+    where.retailEnabled = retailEnabled;
   }
+  const retailPurchasable = parseOptionalBoolean(filters.retailPurchasable);
   if (retailPurchasable) where.retailEnabled = true;
 
   const priceTierConditions = [];
