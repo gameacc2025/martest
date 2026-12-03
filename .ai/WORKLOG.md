@@ -1,13 +1,13 @@
-## 2026-12-02 — Current execution status (authoritative)
+## 2026-12-03 — Current execution status (authoritative)
 
-- **Code is committed directly to the existing `main` branch.** Latest implementation SHA before this documentation update: `1b31210e2f6d4fbba1aa66e599c298201e59b0fb`. No branch/worktree was created.
-- **P1 CMS security/content:** `sanitize-html@2.18.2` now sanitizes HTML on Article and static Page create/update/revision restore and public delivery. Known Website HTML sinks (Magazine, About Us, Contact Us, Terms/Privacy) use `renderArticleContent`; legacy content is sanitized at delivery. Markdown is rendered with `marked@18.4.0` then sanitized. Preview tokens return a minimal projection, reject archived/inactive articles and send no-store headers. Persian/Arabic tag slugs are preserved and capped at 120 characters.
-- **P1 Support:** SLA worker scans active tickets in stable batches, so future at-risk windows generate warnings before breach. Pause/resume now writes transactional central AuditLog events; free-form reasons remain in SupportEvent only.
-- **P2 Storefront #87:** public brand aggregation/filter API, category/brand deep links, homepage live brand strip and client-only comparison of up to three already-loaded products are implemented. Unverified testimonial placeholders are hidden. Newsletter, verified reviews, catalogue requests and external provider workflows remain unavailable until their data model/provider/owner decisions exist.
-- **Notification scope:** there is no admin announcement route/caller; `ADMIN_ANNOUNCEMENT` remains catalog-only and is not represented as a working feature. Delivery attempts remain in `NotificationDelivery`. B2C ORDER_* events are active for sandbox lifecycle; live charges/refunds/payouts remain gated.
-- **Verification: NOT RUN for these new commits.** The last fully verified pre-change SHA `0dc5610d0003ac364e129f6c748ffe49bba11432` passed CI, fresh PostgreSQL migrations and Runtime/Playwright. Those results do not validate the changes listed above. Keep these slices IN PROGRESS until local checks pass.
-- **Required checks:** `npm ci --prefix backend`; `npm --prefix backend test`; `pnpm install --frozen-lockfile`; `pnpm test`; `pnpm build`; then Docker/runtime/browser validation.
-- **Remaining release gates:** route-wide tenant/IDOR and XSS consumer audit; full F2 reporting semantics/performance SLO; F3–F5 visual, RTL, contrast, keyboard, zoom/reflow/accessibility; AuditLog retention/legal policy; owner-local Windows/Docker/shared DB; SMTP/Twilio/payment providers and production; retail cancellation/returns/refunds/settlement policies. Do not invent owner/legal/provider decisions.
+- **Latest verified code SHA:** `580169fd91d7812cab65bb40f11eb3cb53045ab9` on the existing `main` branch. B2B and B2C remain active in parallel.
+- **CI PASS:** [47146723811](https://github.com/gameacc2025/martest/actions/runs/47146723811) — 87 frontend/shared test files passed, 1,980 backend tests passed, 18 architecture/session tests passed; Website, Company and Admin builds passed.
+- **Database Migration PASS:** [47146723777](https://github.com/gameacc2025/martest/actions/runs/47146723777) — all 20 migrations applied on fresh PostgreSQL; 101 Prisma models and 102 database tables checked; every non-ignored Prisma model has a migrated table.
+- **Runtime + Browser PASS:** [47146723882](https://github.com/gameacc2025/martest/actions/runs/47146723882) — Compose health, migrations/parity, all development seeds twice, retail seed idempotency (90 demo balances and immutable receipt movements unchanged), public retail catalog/checkout preview, PostgreSQL order/sandbox-payment/reservation lifecycle, price-tier and inventory concurrency, notification idempotency, CRM conversion/merge/rollback, AD-1/AD-3 role grants, and 12/12 Playwright tests; teardown succeeded.
+- **Important fixes in this pass:** corrected the retail price-tier Prisma predicate to respect required `ProductPriceTier.validFrom`; retail filter validation now returns `INVALID_RETAIL_FILTER`; price sorting is genuinely page-local; product-service tests restore mocks between tests; route count and controller filter expectations are current; Storefront/CMS regression tests and visible legal section headings are corrected.
+- **B2C Admin oversight:** read-only exception filtering and safe webhook verification/processing state are implemented. No retry, payment mutation, cancellation or refund action is exposed.
+- **Not verified here:** the owner's Windows workspace, local Docker daemon, local/shared PostgreSQL and production environment. GitHub-hosted disposable runtime does not prove those environments are upgraded.
+- **Remaining release gates:** exhaustive route-wide tenant/IDOR and XSS consumer audit; F2 reporting semantics and performance SLO; F3–F5 route-wide visual/RTL/contrast/keyboard/zoom/reflow audit; SMTP/Twilio real-provider tests; AuditLog retention/legal decision; live payment, cancellation, returns, refunds, finance/settlement and production deployment. Do not invent owner/legal/provider decisions.
 
 ---
 
@@ -1013,3 +1013,21 @@ Still open / blocked:
 - **Verification on exact SHA:** CI [46921090231](https://github.com/actions/runs/46921090231) PASS — 85 frontend/shared test files, 1,956 backend tests, 18 architecture/session tests, all three app builds. PostgreSQL [46921090360](https://github.com/actions/runs/46921090360) PASS. Runtime/Browser [46921090196](https://github.com/actions/runs/46921090196) PASS — migrations/schema parity, seeds twice/idempotency, retail catalog/checkout/order/payment/reservation, concurrency, notifications, CRM, role grants, browser smoke tests across panels/API proxies and teardown.
 - **Remaining release gates:** server-side HTML sanitization for API consumers; route-wide accessibility/contrast/zoom/keyboard verification; owner-local Windows/Docker and production/provider checks; AuditLog retention/legal decision; commercial policy and live payment approval.
 
+
+
+## 2026-12-03 — Storefront, retail eligibility and regression hardening
+
+**Verified code SHA:** `580169fd91d7812cab65bb40f11eb3cb53045ab9`
+
+- Fixed the public retail catalog/checkout Prisma query: `ProductPriceTier.validFrom` is non-nullable, so the query now filters `validFrom <= now` directly and applies the nullable end-date rule separately. PostgreSQL catalog and checkout-preview runtime verification now passes.
+- Added explicit retail filter parsing and `INVALID_RETAIL_FILTER` errors for invalid query values.
+- Implemented real page-local lowest-price sorting; switching to price sort retains the loaded page and does not call unsupported server sorting.
+- Fixed product service test isolation: overridden Prisma mock methods are restored before every test. Updated the price-tier predicate test to match the actual required/nullable schema.
+- Corrected Product controller test expectations, route inventory count, Storefront test scope/selectors, and Terms/Privacy heading visibility/semantics.
+- Admin retail order oversight already includes a read-only exception queue and sanitized webhook status display; no retry or payment mutation is available.
+- **CI PASS:** [47146723811](https://github.com/gameacc2025/martest/actions/runs/47146723811) — 87 frontend/shared test files, 1,980 backend tests, 18 architecture/session tests, all three builds.
+- **Fresh PostgreSQL migration PASS:** [47146723777](https://github.com/gameacc2025/martest/actions/runs/47146723777) — 20 migrations; 101 Prisma models; 102 PostgreSQL tables; parity PASS.
+- **Runtime + browser PASS:** [47146723882](https://github.com/gameacc2025/martest/actions/runs/47146723882) — seeds twice, 90 retail balances and receipt movements unchanged, catalog/checkout, order/sandbox payment/reservation, price-tier and inventory concurrency, notification idempotency, CRM conversion/merge/rollback, AD-1/AD-3 grants, 12/12 Playwright tests and teardown.
+- The browser acceptance explicitly confirms B2C customer order + sandbox payment coexist with B2B company RFQ creation.
+
+**Still open:** route-wide tenant/IDOR and XSS consumer audit; F2 reporting semantics/performance contract; F3–F5 full visual/accessibility/RTL/zoom/reflow audit; real SMTP/Twilio providers; owner-local Windows/Docker/shared DB; AuditLog retention/legal policy; live payments, cancellation, returns/refunds, settlement and production approval. Do not infer owner/legal/provider approval.

@@ -1,6 +1,6 @@
 # Website B2C Cart, Checkout and Orders — Current Status
 
-**Last verified:** 2026-11-26  
+**Last verified:** 2026-12-03  
 **Decision:** The owner superseded the former AD-4 freeze. B2C retail must operate in parallel with existing B2B product discovery and Inquiry/RFQ. Do not disable B2C routes or remove the B2B inquiry flow.
 
 ## Implemented Website routes
@@ -54,18 +54,18 @@ Sandbox confirmation is a test-only server workflow and does not call a live pro
 
 ## Verification evidence
 
-**Latest verified application code SHA:** 1c6bd48dcec14bef4c3099ec4c2736a542cfd577.
+**Latest verified application code SHA:** `580169fd91d7812cab65bb40f11eb3cb53045ab9`.
 
-- CI [run 45765344378](https://github.com/gameacc2025/martest/actions/runs/45765344378): PASS — 1,934 backend tests, 468 frontend/shared tests across 80 files, 18 architecture/session tests; Website, Company and Admin builds passed.
-- Migration [run 45765344384](https://github.com/gameacc2025/martest/actions/runs/45765344384): PASS — 19 migrations; 101 Prisma models / 102 PostgreSQL tables; schema parity PASS.
-- Runtime [run 45765344399](https://github.com/gameacc2025/martest/actions/runs/45765344399): PASS — all services healthy; seeds twice; retail catalog/checkout, multi-seller order, sandbox payment/reservation, Price Tier and Inventory concurrency, notification idempotency, CRM PostgreSQL lifecycle and 11/11 Playwright tests; teardown successful.
-- Combined browser journey: authenticated CUSTOMER completes cart/address/checkout/sandbox payment/order history while a separate COMPANY manager creates B2B Inquiry/RFQ; CRM STAFF journey and Support CUSTOMER/COMPANY/STAFF isolation also pass in the same Runtime gate.
-- Customer context regression: CUSTOMER_USER with no AccessProfile is recognized as the default Website context; STAFF/COMPANY panel selection remains AccessProfile-based.
-- Checkout regression: clearing the local cart after a successful order no longer races navigation back to /cart before sandbox payment.
-- Runtime scripts include backend/scripts/verify-retail-order-lifecycle.js and backend/scripts/verify-crm-postgres-lifecycle.js.
+- CI [run 47146723811](https://github.com/gameacc2025/martest/actions/runs/47146723811): PASS — 87 frontend/shared test files, 1,980 backend tests, 18 architecture/session tests; Website, Company and Admin builds passed.
+- Migration [run 47146723777](https://github.com/gameacc2025/martest/actions/runs/47146723777): PASS — all 20 migrations applied on fresh PostgreSQL; 101 Prisma models / 102 PostgreSQL tables; schema parity PASS.
+- Runtime [run 47146723882](https://github.com/gameacc2025/martest/actions/runs/47146723882): PASS — Compose health, migrations/parity, all development seeds twice, retail seed idempotency (90 demo balances and immutable receipt movements unchanged), catalog/checkout preview, PostgreSQL order/sandbox-payment/reservation lifecycle, price-tier and inventory concurrency, notification idempotency, CRM conversion/merge/rollback, AD-1/AD-3 grants, 12/12 Playwright tests and teardown.
+- Combined browser journey: authenticated CUSTOMER completes B2C order and sandbox payment while a separate COMPANY manager creates B2B Inquiry/RFQ; CRM STAFF and Support CUSTOMER/COMPANY/STAFF isolation also pass.
+- Admin retail oversight now provides a STAFF-gated, read-only exception filter and safe webhook verification/processing status. Raw payloads/internal errors are not exposed; no retry or payment mutation is available.
+- Retail eligibility now uses the required `ProductPriceTier.validFrom` field correctly in Prisma queries. Page-local price sorting is implemented without requesting unsupported server sorting.
+
 ## Remaining B2C work
 
-1. Extend the Admin read-only order oversight MVP with exception queues, webhook failure/reconciliation visibility and a returns/refund queue. STAFF permission and order list/detail APIs are already connected.
+1. **Read-only exception queue and webhook status visibility — IMPLEMENTED and verified.** Remaining Admin work is a returns/refund queue, but state-changing return/refund actions remain blocked until seller responsibility, refund policy and approval rules are explicitly approved.
 2. Implement customer cancellation, return authorization, inspection/disposition and refund state transitions only after return windows, refund responsibility and seller policy are explicitly approved.
 3. Implement a real payment-provider adapter, signed callback/webhook validation, replay/out-of-order handling and provider sandbox validation after provider selection and credentials are supplied. Current payment remains sandbox-only; no live charge is possible.
 4. Keep Company stock adjustments/receipts/transfers disabled until inventory ownership and approval policy are decided.
