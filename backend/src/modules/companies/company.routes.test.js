@@ -88,7 +88,7 @@ const cases = [
   { method: 'PATCH', url: '/api/v1/companies/1', controllerFn: 'update', anyOf: ['companies.update', 'company_profile.update'] },
   { method: 'DELETE', url: '/api/v1/companies/1', controllerFn: 'remove', anyOf: ['companies.delete'] },
   { method: 'PATCH', url: '/api/v1/companies/1/restore', controllerFn: 'restore', anyOf: ['companies.restore'] },
-  { method: 'PATCH', url: '/api/v1/companies/1/status', controllerFn: 'changeStatus', anyOf: ['companies.activate', 'companies.deactivate'] },
+  { method: 'PATCH', url: '/api/v1/companies/1/status', controllerFn: 'changeStatus', anyOf: ['companies.deactivate'] },
   { method: 'PATCH', url: '/api/v1/companies/1/verify', controllerFn: 'toggleVerify', anyOf: ['companies.update'] },
   { method: 'PATCH', url: '/api/v1/companies/1/logo', controllerFn: 'updateLogo', anyOf: ['companies.update', 'company_profile.update'] },
   { method: 'PATCH', url: '/api/v1/companies/1/settings', controllerFn: 'updateSettings', anyOf: ['companies.manage_settings'] },
@@ -97,7 +97,8 @@ const cases = [
 for (const c of cases) {
   test(`${c.method} ${c.url}: with ${c.anyOf[0]} the request reaches the controller (200)`, async () => {
     const app = await buildApp();
-    const res = await app.inject({ method: c.method, url: c.url, headers: userHeader([c.anyOf[0]]), payload: {} });
+    const payload = c.url.endsWith('/status') ? { status: 'SUSPENDED' } : {};
+    const res = await app.inject({ method: c.method, url: c.url, headers: userHeader([c.anyOf[0]]), payload });
     assert.equal(res.statusCode, 200);
     assert.equal(hit[c.controllerFn], true);
     await app.close();
@@ -125,6 +126,26 @@ test('GET /:id/settings: also accepts companies.manage_settings alone (requireAn
   const app = await buildApp();
   const res = await app.inject({ method: 'GET', url: '/api/v1/companies/1/settings', headers: userHeader(['companies.manage_settings']) });
   assert.equal(res.statusCode, 200);
+  await app.close();
+});
+
+test('PATCH /:id/status: activate permission can only set ACTIVE', async () => {
+  const app = await buildApp();
+  const allowed = await app.inject({ method: 'PATCH', url: '/api/v1/companies/1/status', headers: userHeader(['companies.activate']), payload: { status: 'ACTIVE' } });
+  assert.equal(allowed.statusCode, 200);
+  assert.equal(hit.changeStatus, true);
+  delete hit.changeStatus;
+  const denied = await app.inject({ method: 'PATCH', url: '/api/v1/companies/1/status', headers: userHeader(['companies.activate']), payload: { status: 'SUSPENDED' } });
+  assert.equal(denied.statusCode, 403);
+  assert.equal(hit.changeStatus, undefined);
+  await app.close();
+});
+
+test('PATCH /:id/status: deactivate permission cannot activate a company', async () => {
+  const app = await buildApp();
+  const res = await app.inject({ method: 'PATCH', url: '/api/v1/companies/1/status', headers: userHeader(['companies.deactivate']), payload: { status: 'ACTIVE' } });
+  assert.equal(res.statusCode, 403);
+  assert.equal(hit.changeStatus, undefined);
   await app.close();
 });
 
