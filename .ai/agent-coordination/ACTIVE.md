@@ -10,7 +10,7 @@
 
 Code SHA: `483c859dfd81399bfd1fd12ae52bb0a392c32355`
 
-- CI: [47192831119](https://github.com/gameacc2025/martest/actions/runs/47192831119) — PASS (87 frontend/shared test files, 1,985 backend tests, 18 architecture/session tests, three builds).
+- CI: [47192831119](https://github.com/gameacc2025/martest/actions/runs/47192831119) — PASS (87 frontend/shared test files, 1,986 backend tests, 18 architecture/session tests, three builds).
 - Fresh PostgreSQL migrations: [47192831107](https://github.com/gameacc2025/martest/actions/runs/47192831107) — PASS (21 migrations, 101 Prisma models, 102 tables, 1,009 scalar columns and all model-table comments).
 - Runtime/browser: [47192831108](https://github.com/gameacc2025/martest/actions/runs/47192831108) — PASS (seed idempotency, retail/order/payment/reservation lifecycle, concurrency, CRM, role grants, 12/12 browser tests and teardown).
 
