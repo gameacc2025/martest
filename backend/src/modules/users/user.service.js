@@ -558,7 +558,7 @@ async function setAccessActive(userId, isActive, caller) {
 
   const existing = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, accessProfile: { select: { id: true, type: true, companyId: true } } },
+    select: { id: true, accessProfile: { select: { id: true, type: true, companyId: true, isActive: true } } },
   });
   if (!existing) throw { statusCode: 404, code: 'NOT_FOUND', message: 'کاربر یافت نشد.' };
   if (!existing.accessProfile) throw { statusCode: 400, code: 'NO_ACCESS_PROFILE', message: 'این کاربر پروفایل دسترسی ندارد.' };
