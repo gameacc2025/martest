@@ -12,6 +12,13 @@
 const ctrl = require('./company.controller');
 const { requirePermission, requireAnyPermission } = require('../../middlewares/rbac');
 
+function requireCompanyStatusPermission(request, reply) {
+  const requiredPermission = request.body?.status === 'ACTIVE'
+    ? 'companies.activate'
+    : 'companies.deactivate';
+  return requirePermission(requiredPermission)(request, reply);
+}
+
 function companyRouteAccess({ staffOnly = false } = {}) {
   return async function enforceCompanyRouteAccess(request, reply) {
     const user = request.user;
@@ -54,7 +61,7 @@ async function companyRoutes(fastify) {
   fastify.patch('/:id/restore', { preHandler: [companyRouteAccess({ staffOnly: true }), requirePermission('companies.restore')] }, ctrl.restore);
 
   // ── Status management ───────────────────────────────────
-  fastify.patch('/:id/status', { preHandler: [companyRouteAccess({ staffOnly: true }), requireAnyPermission('companies.activate', 'companies.deactivate')] }, ctrl.changeStatus);
+  fastify.patch('/:id/status', { preHandler: [companyRouteAccess({ staffOnly: true }), requireCompanyStatusPermission] }, ctrl.changeStatus);
   fastify.patch('/:id/verify', { preHandler: [companyRouteAccess({ staffOnly: true }), requirePermission('companies.update')] }, ctrl.toggleVerify);
   fastify.patch('/:id/logo', { preHandler: [companyRouteAccess(), requireAnyPermission('companies.update', 'company_profile.update')] }, ctrl.updateLogo);
 
