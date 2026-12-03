@@ -172,10 +172,26 @@ async function saveUploadedFile(file, folder, maxBytes) {
   };
 }
 
+function resolveSupportStoragePath(storageKey) {
+  const prefix = '/support/attachments/';
+  if (typeof storageKey !== 'string' || !storageKey.startsWith(prefix)) return null;
+
+  // Stored keys are generated as one sanitized filename. Reject path
+  // separators before resolving so corrupted DB values cannot escape the
+  // support upload root on POSIX or Windows.
+  const filename = storageKey.slice(prefix.length);
+  if (!filename || filename === '.' || filename === '..' || /[\\/]/.test(filename)) return null;
+
+  const root = path.resolve(SUPPORT_UPLOAD_ROOT);
+  const filePath = path.resolve(root, 'attachments', filename);
+  const relative = path.relative(root, filePath);
+  if (!relative || relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) return null;
+  return filePath;
+}
+
 async function removeStoredFile(storageKey) {
-  if (!storageKey || !storageKey.startsWith('/support/')) return;
-  const relativePath = storageKey.replace(/^\/support\//, '');
-  const filePath = path.join(SUPPORT_UPLOAD_ROOT, relativePath);
+  const filePath = resolveSupportStoragePath(storageKey);
+  if (!filePath) return;
   await fs.promises.rm(filePath, { force: true }).catch(() => {});
 }
 // ─── SLA Calculation with Working Calendar ───
@@ -1005,7 +1021,8 @@ async function downloadAttachment(user, ticketId, messageId, attachmentId) {
     fail(404, 'SUPPORT_ATTACHMENT_NOT_FOUND', 'پیوست برای دانلود موجود نیست.');
   }
 
-  const filePath = path.join(SUPPORT_UPLOAD_ROOT, attachment.storageKey.replace(/^\/support\//, ''));
+  const filePath = resolveSupportStoragePath(attachment.storageKey);
+  if (!filePath) fail(404, 'SUPPORT_ATTACHMENT_NOT_FOUND', 'فایل پیوست برای دانلود موجود نیست.');
   const exists = await fs.promises.access(filePath).then(() => true).catch(() => false);
   if (!exists) {
     fail(404, 'SUPPORT_ATTACHMENT_NOT_FOUND', 'فایل پیوست در سرور یافت نشد.');
@@ -1038,10 +1055,13 @@ async function deleteAttachment(user, ticketId, messageId, attachmentId) {
   const isStaff = ctx.accessType === 'STAFF';
   if (!isUploader && !isStaff) fail(403, 'SUPPORT_ATTACHMENT_FORBIDDEN', 'شما نمی‌توانید این پیوست را حذف کنید.');
 
+  // Commit the metadata deletion before removing the file. Filesystem
+  // operations cannot roll back with PostgreSQL; deleting inside the
+  // transaction could permanently lose a file if the DB transaction aborts.
   await prisma.$transaction(async (tx) => {
     await tx.supportAttachment.delete({ where: { id: attachment.id } });
-    await removeStoredFile(attachment.storageKey);
   });
+  await removeStoredFile(attachment.storageKey);
 
   return { success: true };
 }
