@@ -76,8 +76,8 @@ describe('Website Terms and Privacy page', () => {
   it('uses semantic section headings and token-based styling', async () => {
     wrapper = await mountTerms()
 
-    expect(wrapper.find('#terms-usage').element.tagName).toBe('H2')
-    expect(wrapper.find('#terms-privacy').element.tagName).toBe('H2')
+    expect(wrapper.find('#terms-content-title').element.tagName).toBe('H2')
+    expect(wrapper.find('#privacy-content-title').element.tagName).toBe('H2')
     expect(wrapper.find('header.terms-hero h1#terms-title').exists()).toBe(true)
     expect(wrapper.find('.terms-section.ds-card').exists()).toBe(true)
   })
