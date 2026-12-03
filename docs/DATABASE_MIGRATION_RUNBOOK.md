@@ -6,12 +6,12 @@
 **PostgreSQL:** 18.4  
 **Policy:** forward-only migrations; never edit an applied migration or use `prisma db push` as a substitute.
 
-## Latest verified state before the column-comment coverage migration
+## Latest verified state
 
-- Application SHA: `580169fd91d7812cab65bb40f11eb3cb53045ab9`.
-- CI [47146723811](https://github.com/gameacc2025/martest/actions/runs/47146723811): PASS — 87 frontend/shared test files, 1,980 backend tests, 18 architecture/session tests and all three builds.
-- Fresh PostgreSQL [47146723777](https://github.com/gameacc2025/martest/actions/runs/47146723777): PASS — 20 migrations, 101 Prisma models, 102 database tables and schema parity.
-- Runtime [47146723882](https://github.com/gameacc2025/martest/actions/runs/47146723882): PASS — seed idempotency, catalog/checkout, order/sandbox-payment/reservation lifecycle, price-tier/inventory concurrency, notification idempotency, CRM transaction/concurrency, role grants and 12/12 browser tests.
+- **Application SHA:** `e38a422926af48b9dababf6ac4b5cc3a423bb27f`.
+- **CI** [47150360353](https://github.com/gameacc2025/martest/actions/runs/47150360353): PASS — 87 frontend/shared test files, 1,985 backend tests, 18 architecture/session tests and all three builds.
+- **Fresh PostgreSQL migration validation** [47150360089](https://github.com/gameacc2025/martest/actions/runs/47150360089): PASS — all 21 migrations; 101 Prisma models; 102 database tables; schema parity; all 101 table comments and 1,009 scalar-column comments.
+- **Runtime Validation** [47150359666](https://github.com/gameacc2025/martest/actions/runs/47150359666): PASS — seed twice, 90 retail balances and immutable receipt movements unchanged, catalog/checkout, order/sandbox-payment/reservation lifecycle, price-tier/inventory concurrency, notification idempotency, CRM transaction/concurrency, AD-1/AD-3 grants and 12/12 browser tests.
 - These checks use disposable GitHub-hosted PostgreSQL/Docker. They do not prove that an owner-local Windows/Docker/shared/production database has been upgraded.
 
 ## 1. Complete migration inventory

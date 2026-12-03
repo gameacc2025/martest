@@ -63,8 +63,8 @@ Finance schema به‌تنهایی مجوز فعال‌سازی ledger posting،
 
 ## آخرین اعتبارسنجی اجرایی
 
-- **CI:** [47146723811](https://github.com/gameacc2025/martest/actions/runs/47146723811) PASS — 87 فایل تست frontend/shared، 1,980 تست backend، 18 تست معماری/session و build هر سه برنامه.
-- **Migration:** [47146723777](https://github.com/gameacc2025/martest/actions/runs/47146723777) PASS — 20 migration در زمان آن اجرا، 101 مدل Prisma و 102 جدول دیتابیس؛ schema parity PASS.
-- **Runtime/Browser:** [47146723882](https://github.com/gameacc2025/martest/actions/runs/47146723882) PASS — PostgreSQL lifecycle/concurrency، seed idempotency، B2C sandbox order + B2B RFQ و 12/12 Playwright tests.
+- **Latest verified application SHA:** `e38a422926af48b9dababf6ac4b5cc3a423bb27f`.
+- **CI:** [47150360353](https://github.com/gameacc2025/martest/actions/runs/47150360353) PASS — 87 فایل تست frontend/shared، 1,985 تست backend، 18 تست معماری/session و build هر سه برنامه.
+- **Migration:** [47150360089](https://github.com/gameacc2025/martest/actions/runs/47150360089) PASS — 21 migration، 101 مدل Prisma و 102 جدول دیتابیس؛ schema parity و پوشش 101 توضیح جدول و 1,009 توضیح ستون PASS.
+- **Runtime/Browser:** [47150359666](https://github.com/gameacc2025/martest/actions/runs/47150359666) PASS — PostgreSQL lifecycle/concurrency، seed idempotency، B2C sandbox order + B2B RFQ و 12/12 Playwright tests.
 - اجرای migration روی دیتابیس محلی Windows/مشترک/production مالک در این نشست انجام نشده است؛ قبل از هر ارتقا از backup قابل‌بازیابی و staging استفاده کنید.
-

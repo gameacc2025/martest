@@ -54,18 +54,19 @@ Sandbox confirmation is a test-only server workflow and does not call a live pro
 
 ## Verification evidence
 
-**Latest verified application code SHA:** `580169fd91d7812cab65bb40f11eb3cb53045ab9`.
+**Latest verified application code SHA:** `e38a422926af48b9dababf6ac4b5cc3a423bb27f`.
 
-- CI [run 47146723811](https://github.com/gameacc2025/martest/actions/runs/47146723811): PASS — 87 frontend/shared test files, 1,980 backend tests, 18 architecture/session tests; Website, Company and Admin builds passed.
-- Migration [run 47146723777](https://github.com/gameacc2025/martest/actions/runs/47146723777): PASS — all 20 migrations applied on fresh PostgreSQL; 101 Prisma models / 102 PostgreSQL tables; schema parity PASS.
-- Runtime [run 47146723882](https://github.com/gameacc2025/martest/actions/runs/47146723882): PASS — Compose health, migrations/parity, all development seeds twice, retail seed idempotency (90 demo balances and immutable receipt movements unchanged), catalog/checkout preview, PostgreSQL order/sandbox-payment/reservation lifecycle, price-tier and inventory concurrency, notification idempotency, CRM conversion/merge/rollback, AD-1/AD-3 grants, 12/12 Playwright tests and teardown.
+- CI [run 47150360353](https://github.com/gameacc2025/martest/actions/runs/47150360353): PASS — 87 frontend/shared test files, 1,985 backend tests, 18 architecture/session tests; Website, Company and Admin builds passed.
+- Migration [run 47150360089](https://github.com/gameacc2025/martest/actions/runs/47150360089): PASS — all 21 migrations applied on fresh PostgreSQL; 101 Prisma models / 102 PostgreSQL tables; schema parity PASS; all 101 table comments and 1,009 scalar-column comments verified.
+- Runtime [run 47150359666](https://github.com/gameacc2025/martest/actions/runs/47150359666): PASS — Compose health, migrations/parity, all development seeds twice, retail seed idempotency (90 demo balances and immutable receipt movements unchanged), catalog/checkout, order/sandbox-payment/reservation lifecycle, price-tier and inventory concurrency, notification idempotency, CRM conversion/merge/rollback, AD-1/AD-3 grants, 12/12 Playwright tests and teardown.
 - Combined browser journey: authenticated CUSTOMER completes B2C order and sandbox payment while a separate COMPANY manager creates B2B Inquiry/RFQ; CRM STAFF and Support CUSTOMER/COMPANY/STAFF isolation also pass.
-- Admin retail oversight now provides a STAFF-gated, read-only exception filter and safe webhook verification/processing status. Raw payloads/internal errors are not exposed; no retry or payment mutation is available.
-- Retail eligibility now uses the required `ProductPriceTier.validFrom` field correctly in Prisma queries. Page-local price sorting is implemented without requesting unsupported server sorting.
+- Admin retail oversight provides a STAFF-gated, read-only exception filter and safe webhook verification/processing status. Raw payloads/internal errors are not exposed; no retry or payment mutation is available.
+- Support attachment paths are root-contained and file deletion follows DB commit; traversal and rollback regression tests pass.
+- Retail eligibility uses required `ProductPriceTier.validFrom` correctly; page-local price sorting does not request unsupported server sorting.
 
 ## Remaining B2C work
 
-1. **Read-only exception queue and webhook status visibility — IMPLEMENTED and verified.** Remaining Admin work is a returns/refund queue, but state-changing return/refund actions remain blocked until seller responsibility, refund policy and approval rules are explicitly approved.
+1. **Read-only exception queue and webhook status visibility — IMPLEMENTED and verified.** A read-only returns/refund queue is still outstanding; state-changing return/refund actions remain blocked until seller responsibility, refund policy and approval rules are explicitly approved.
 2. Implement customer cancellation, return authorization, inspection/disposition and refund state transitions only after return windows, refund responsibility and seller policy are explicitly approved.
 3. Implement a real payment-provider adapter, signed callback/webhook validation, replay/out-of-order handling and provider sandbox validation after provider selection and credentials are supplied. Current payment remains sandbox-only; no live charge is possible.
 4. Keep Company stock adjustments/receipts/transfers disabled until inventory ownership and approval policy are decided.
