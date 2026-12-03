@@ -1,30 +1,35 @@
 ## 2026-12-03 — Current execution status (authoritative)
 
-- **Latest verified code SHA:** `580169fd91d7812cab65bb40f11eb3cb53045ab9` on the existing `main` branch. B2B and B2C remain active in parallel.
-- **CI PASS:** [47146723811](https://github.com/gameacc2025/martest/actions/runs/47146723811) — 87 frontend/shared test files passed, 1,980 backend tests passed, 18 architecture/session tests passed; Website, Company and Admin builds passed.
-- **Database Migration PASS:** [47146723777](https://github.com/gameacc2025/martest/actions/runs/47146723777) — all 20 migrations applied on fresh PostgreSQL; 101 Prisma models and 102 database tables checked; every non-ignored Prisma model has a migrated table.
-- **Runtime + Browser PASS:** [47146723882](https://github.com/gameacc2025/martest/actions/runs/47146723882) — Compose health, migrations/parity, all development seeds twice, retail seed idempotency (90 demo balances and immutable receipt movements unchanged), public retail catalog/checkout preview, PostgreSQL order/sandbox-payment/reservation lifecycle, price-tier and inventory concurrency, notification idempotency, CRM conversion/merge/rollback, AD-1/AD-3 role grants, and 12/12 Playwright tests; teardown succeeded.
-- **Important fixes in this pass:** corrected the retail price-tier Prisma predicate to respect required `ProductPriceTier.validFrom`; retail filter validation now returns `INVALID_RETAIL_FILTER`; price sorting is genuinely page-local; product-service tests restore mocks between tests; route count and controller filter expectations are current; Storefront/CMS regression tests and visible legal section headings are corrected.
-- **B2C Admin oversight:** read-only exception filtering and safe webhook verification/processing state are implemented. No retry, payment mutation, cancellation or refund action is exposed.
-- **Not verified here:** the owner's Windows workspace, local Docker daemon, local/shared PostgreSQL and production environment. GitHub-hosted disposable runtime does not prove those environments are upgraded.
-- **Remaining release gates:** exhaustive route-wide tenant/IDOR and XSS consumer audit; F2 reporting semantics and performance SLO; F3–F5 route-wide visual/RTL/contrast/keyboard/zoom/reflow audit; SMTP/Twilio real-provider tests; AuditLog retention/legal decision; live payment, cancellation, returns, refunds, finance/settlement and production deployment. Do not invent owner/legal/provider decisions.
+- **Latest verified code SHA:** `1507c796661812727ad46cb81112e932391a26e8` on the existing `main` branch. B2B and B2C remain active in parallel.
+- **CI PASS:** [47148882883](https://github.com/gameacc2025/martest/actions/runs/47148882883) — 87 frontend/shared test files, 1,983 backend tests, 18 architecture/session tests; all three frontend builds passed.
+- **Database Migration PASS:** [47148883183](https://github.com/gameacc2025/martest/actions/runs/47148883183) — all 21 migrations applied on fresh PostgreSQL; 101 Prisma models / 102 tables; schema parity passed; 101 model tables and 1,009 scalar columns have PostgreSQL comments.
+- **Runtime + Browser PASS:** [47148882851](https://github.com/gameacc2025/martest/actions/runs/47148882851) — Compose health, migration/parity, seeds twice, 90 retail balances and immutable movements unchanged, catalog/checkout, B2C order/sandbox-payment/reservation, price-tier/inventory concurrency, notification idempotency, CRM transaction/concurrency, role grants, 12/12 Playwright tests and teardown.
+- **P0/P1 RBAC correction:** company status ACTIVE requires `companies.activate`; INACTIVE/SUSPENDED require `companies.deactivate`. Regression tests deny the opposite permission direction.
+- **Audit integrity correction:** user access-state AuditLog now fetches and records the previous `AccessProfile.isActive` value; before/after regression assertions pass.
+- **Database metadata:** latest forward-only migration plus verifier covers every Prisma table and scalar column with PostgreSQL COMMENT metadata; no application data or table shape is changed.
+- **Not verified:** owner-local Windows workspace, local Docker daemon, local/shared PostgreSQL and production. GitHub-hosted disposable runtime does not prove those environments are upgraded.
+- **Remaining release gates:** route-wide tenant/IDOR and XSS consumer audit; F2 reporting semantics/performance SLO; F3–F5 visual/RTL/contrast/keyboard/zoom/reflow audit; SMTP/Twilio real-provider tests; AuditLog retention/legal decision; live payment, cancellation, returns/refunds, finance/settlement and production approval. Do not invent owner/legal/provider decisions.
+
 
 ---
 
 # Remaining Features — Implementation Backlog and Database-First Plan
 
-## Current owner decision and implementation status — 2026-12-02
+## Current owner decision and implementation status — 2026-12-03
 
-> **AD-4 is superseded:** B2C Retail, Cart, Checkout, Orders and Wishlist operate in parallel with B2B Inquiry/RFQ. AD-1 through AD-3 remain in force. This section is authoritative over older snapshots below.
+> **AD-4 is superseded:** B2C Retail, Cart, Checkout, Orders and Wishlist operate in parallel with B2B Inquiry/RFQ. Do not disable B2C or remove B2B Inquiry/RFQ.
 
-- **Latest implementation SHA:** `1b31210e2f6d4fbba1aa66e599c298201e59b0fb` before documentation consolidation; all code work is on existing `main`.
-- **P1 CMS:** server-side allowlist sanitization on Article and static Page writes/public delivery; safe Markdown rendering; Magazine/About/Contact/Terms use shared safe rendering; preview tokens are minimized, non-cacheable and reject archived/inactive content. Verification pending.
-- **P1 Support:** future SLA warning window is now scanned in stable batches; pause/resume writes transactional AuditLog events. Verification pending.
-- **P2 Storefront #87:** public brand directory/count API and filter, homepage brand strip, URL-backed brand/category filters and local three-product comparison implemented. Unverified testimonials hidden. Newsletter, verified reviews, catalog requests and provider workflows remain open until real models/providers/approval exist.
-- **B2C/B2B:** sandbox coexistence remains active. Live payments/refunds/payouts, shipping/tax/commission and returns/cancellation policy remain fail-closed pending owner approval.
+- **Latest verified application code SHA:** `1507c796661812727ad46cb81112e932391a26e8`.
+- **Verification:** CI [47148882883](https://github.com/gameacc2025/martest/actions/runs/47148882883) PASS — 87 frontend/shared files, 1,983 backend tests, 18 architecture/session tests and three builds. Fresh PostgreSQL [47148883183](https://github.com/gameacc2025/martest/actions/runs/47148883183) PASS — 21 migrations, 101 Prisma models / 102 tables, schema parity and 1,009 scalar-column comments. Runtime [47148882851](https://github.com/gameacc2025/martest/actions/runs/47148882851) PASS — seeds twice, retail lifecycle/concurrency, notifications, CRM, role grants, 12/12 browser tests and teardown.
+- **P0/P1 security correction:** Company lifecycle status now requires direction-specific permission (`companies.activate` for ACTIVE; `companies.deactivate` for INACTIVE/SUSPENDED). User access-state AuditLog now records the previous `AccessProfile.isActive` value. Both fixes have regression coverage.
+- **P1 CMS:** server-side allowlist sanitization on Article and static Page writes/public delivery; safe Markdown rendering; Magazine/About/Contact/Terms use shared safe rendering; preview tokens are minimized, non-cacheable and reject archived/inactive content.
+- **P1 Support:** future SLA warning window is scanned in stable batches; pause/resume writes transactional AuditLog events.
+- **P2 Storefront #87:** public brand directory/count API and filter, homepage brand strip, URL-backed brand/category filters and local three-product comparison implemented. Unverified testimonials hidden.
+- **B2C/B2B:** sandbox coexistence remains active; same runtime/browser acceptance verifies customer B2C order/payment alongside company B2B RFQ. Live payments/refunds/payouts, shipping/tax/commission and returns/cancellation remain fail-closed pending owner approval.
 - **Notification:** no admin announcement route/caller exists; event key is catalog-only. NotificationDelivery remains the operational attempt ledger.
-- **Verification:** NOT RUN for these changes. Previous fully verified baseline SHA `0dc5610d0003ac364e129f6c748ffe49bba11432` passed CI, PostgreSQL migrations and Runtime/Playwright, but predates the current code. Run backend tests, frontend tests, all builds, migrations and runtime/browser validation before marking PASS.
-- **Remaining release gates:** route-wide tenant/IDOR/XSS consumer audit; F2 date/timezone/performance contract; F3–F5 visual/accessibility/RTL/keyboard/zoom/reflow audit; AuditLog retention/legal decision; owner-local environment; SMTP/Twilio/payment provider and production; commercial returns/refunds/settlement decisions.
+- **Next priority:** exhaustive route-wide tenant/IDOR review for Support, CRM, Address, Company and nested resources; then every HTML/Markdown consumer. Continue B2B and B2C in parallel.
+- **Other release gates:** F2 date/timezone/currency/performance contract; F3–F5 visual/accessibility/RTL/keyboard/zoom/reflow audit; AuditLog retention/legal decision; owner-local environment; SMTP/Twilio/payment provider and production; commercial returns/refunds/settlement decisions. Keep blocked actions disabled.
+
 
 ---
 
