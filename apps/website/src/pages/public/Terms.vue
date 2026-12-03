@@ -53,7 +53,7 @@ async function loadPages() {
 
       <div v-else class="terms-sections" aria-label="متن قوانین و حریم خصوصی">
         <section v-if="termsContent" class="terms-section ds-card" aria-labelledby="terms-content-title">
-          <h2 id="terms-content-title" class="terms-section__title" style="display:none;">شرایط استفاده</h2>
+          <h2 id="terms-content-title" class="terms-section__title">شرایط استفاده</h2>
           <div class="ds-prose" v-html="renderArticleContent(termsContent)"></div>
         </section>
 
