@@ -952,10 +952,12 @@ test('setAccessActive: COMPANY SUPER_ADMIN cannot toggle another company user', 
 
 test('setAccessActive: COMPANY can toggle a user in its own company', async () => {
   resetMocks();
-  fx.userById = dbUser({ accessProfile: { id: 1, type: 'COMPANY', companyId: 10 } });
+  fx.userById = dbUser({ accessProfile: { id: 1, type: 'COMPANY', companyId: 10, isActive: true } });
   await setAccessActive(5, false, caller({ id: 1, accessType: 'COMPANY', companyId: 10, permissions: ['users.deactivate'] }));
   assert.equal(calls.accessProfileUpdate[0].data.isActive, false);
   assert.equal(calls.audit.at(-1).data.action, 'USER_PANEL_ACCESS_CHANGED');
+  assert.equal(calls.audit.at(-1).data.metadata.before.accessActive, true);
+  assert.equal(calls.audit.at(-1).data.metadata.after.accessActive, false);
   assert.equal(calls.audit.at(-1).data.companyId, 10);
   assert.equal(calls.audit.at(-1).data.source, 'COMPANY');
 });
