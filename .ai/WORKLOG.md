@@ -1,12 +1,12 @@
 ## 2026-12-03 — Current execution status (authoritative)
 
-- **Latest verified main SHA:** `1507c796661812727ad46cb81112e932391a26e8`. All implementation and documentation changes remain on the existing `main` branch.
-- **CI PASS:** [47148882883](https://github.com/gameacc2025/martest/actions/runs/47148882883) — 87 frontend/shared test files, 1,983 backend tests, 18 architecture/session tests; Website, Company and Admin production builds passed.
-- **Database Migration PASS:** [47148883183](https://github.com/gameacc2025/martest/actions/runs/47148883183) — all 21 migrations applied to fresh PostgreSQL; 101 Prisma models / 102 PostgreSQL tables; schema parity passed; all 101 model tables and 1,009 scalar columns have PostgreSQL comments.
-- **Runtime + Browser PASS:** [47148882851](https://github.com/gameacc2025/martest/actions/runs/47148882851) — Compose health, migration/parity, all development seeds twice, 90 retail balances and immutable receipt movements unchanged, public catalog/checkout preview, B2C order/sandbox-payment/reservation lifecycle, price-tier and inventory concurrency, notification idempotency, CRM conversion/merge/rollback, AD-1/AD-3 grants, 12/12 Playwright tests and teardown.
-- **P0 RBAC fix:** company status changes now require `companies.activate` only for `ACTIVE`, and `companies.deactivate` for `INACTIVE` / `SUSPENDED`. Regression tests prove each permission cannot perform the opposite transition.
-- **Audit integrity fix:** user access-state audit now fetches and records the prior `AccessProfile.isActive` value; regression test asserts both before and after values.
-- **Database metadata:** the latest forward-only migration and verifier ensure PostgreSQL comments cover all Prisma model tables and scalar columns. The migration changes metadata only, not application data or table structure.
+- **Latest verified code SHA:** `e38a422926af48b9dababf6ac4b5cc3a423bb27f` on existing `main`.
+- **CI PASS:** [47150360353](https://github.com/gameacc2025/martest/actions/runs/47150360353) — 87 frontend/shared test files, 1,985 backend tests, 18 architecture/session tests; Website, Company and Admin builds passed.
+- **Database Migration PASS:** [47150360089](https://github.com/gameacc2025/martest/actions/runs/47150360089) — all 21 migrations applied to fresh PostgreSQL; 101 Prisma models / 102 PostgreSQL tables; schema parity and all 101 model-table / 1,009 scalar-column comments passed.
+- **Runtime + Browser PASS:** [47150359666](https://github.com/gameacc2025/martest/actions/runs/47150359666) — Compose health, migration/parity, seeds twice, 90 retail balances and immutable movements unchanged, catalog/checkout, B2C order/sandbox-payment/reservation, price-tier/inventory concurrency, notification idempotency, CRM conversion/merge/rollback, role grants, 12/12 Playwright tests and teardown.
+- **P0 RBAC:** company ACTIVE requires `companies.activate`; INACTIVE/SUSPENDED require `companies.deactivate`. Cross-direction privilege regression tests pass.
+- **Audit integrity:** user access-state AuditLog now captures previous and next `AccessProfile.isActive` values.
+- **Support attachment safety:** storage keys are constrained to one generated filename under the support attachments root; invalid/traversal keys are rejected. Physical file removal occurs only after the DB metadata transaction commits.
 - **Not verified:** owner-local Windows workspace, local Docker daemon, local/shared PostgreSQL and production. GitHub-hosted disposable runtime is not evidence those environments have been upgraded.
 - **Remaining gates:** exhaustive route-wide tenant/IDOR and XSS consumer audit; F2 reporting semantics/performance SLO; F3–F5 visual/RTL/contrast/keyboard/zoom/reflow audit; real SMTP/Twilio delivery; AuditLog retention/legal policy; live payment, cancellation, returns/refunds, finance/settlement and production approval. Do not infer owner/legal/provider decisions.
 
@@ -1048,3 +1048,17 @@ Still open / blocked:
 - **Fresh PostgreSQL PASS:** [47148883183](https://github.com/gameacc2025/martest/actions/runs/47148883183) — 21 migrations; 101 Prisma models; 102 PostgreSQL tables; all 1,009 scalar columns and 101 model tables have comments.
 - **Runtime + Browser PASS:** [47148882851](https://github.com/gameacc2025/martest/actions/runs/47148882851) — migrations/parity, seed idempotency, retail catalog/order/payment/reservation, concurrency, notification idempotency, CRM transaction/concurrency, role grants, 12/12 browser tests and successful teardown.
 - **Next:** continue route-wide tenant/IDOR review for Support, CRM and remaining nested resources; then audit every HTML/Markdown consumer. Keep B2B and B2C active together.
+
+## 2026-12-03 — Support attachment path containment and deletion consistency
+
+- **Finding:** Support attachment download/removal trusted the persisted `storageKey` after only stripping the `/support/` prefix. A corrupted or tampered DB value containing traversal segments could resolve outside the support upload root.
+- **Fix:** added `resolveSupportStoragePath`, requiring the expected `/support/attachments/` prefix, a single filename with no slash/backslash separators, and a resolved path contained within `SUPPORT_UPLOAD_ROOT`. Downloads fail closed with not-found for invalid keys; file removal skips invalid keys.
+- **Finding:** physical file deletion occurred inside the PostgreSQL transaction callback. Filesystem removal cannot roll back if the DB transaction aborts.
+- **Fix:** delete attachment metadata in the transaction first; remove the file only after successful transaction completion. If the DB transaction fails, the original file remains.
+- **Regression coverage:** tests reject a traversal storage key without probing the filesystem and simulate a failed DB transaction to assert the file is not removed. A test-mock restoration leak discovered by CI was corrected; the final test suite passes.
+- **Code commits:** `a12b2a197f4de3197bf64cbeb738b10c9225ecba`, `4cb6bc3347e5ec950a2bc8fd99fdcd6970366bbf`, `e38a422926af48b9dababf6ac4b5cc3a423bb27f`.
+- **Exact verified code SHA:** `e38a422926af48b9dababf6ac4b5cc3a423bb27f`.
+- **CI PASS:** [47150360353](https://github.com/gameacc2025/martest/actions/runs/47150360353) — 87 frontend/shared files, 1,985 backend tests, 18 architecture/session tests and all three builds.
+- **Fresh PostgreSQL PASS:** [47150360089](https://github.com/gameacc2025/martest/actions/runs/47150360089) — 21 migrations, 101 Prisma models, 102 tables, schema parity and all table/column comments.
+- **Runtime + Browser PASS:** [47150359666](https://github.com/gameacc2025/martest/actions/runs/47150359666) — PostgreSQL lifecycle/concurrency, idempotent seeds, CRM, 12/12 browser tests and teardown.
+- **Next:** continue P0 tenant/IDOR review across CRM, Address and remaining nested routes; audit all HTML/Markdown consumers. Keep B2B and B2C in parallel.
