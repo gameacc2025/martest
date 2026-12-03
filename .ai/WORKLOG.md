@@ -1,15 +1,11 @@
 ## 2026-12-03 — Current execution status (authoritative)
 
-- **Latest verified code SHA:** `e38a422926af48b9dababf6ac4b5cc3a423bb27f` on existing `main`.
-- **CI PASS:** [47150360353](https://github.com/gameacc2025/martest/actions/runs/47150360353) — 87 frontend/shared test files, 1,985 backend tests, 18 architecture/session tests; Website, Company and Admin builds passed.
-- **Database Migration PASS:** [47150360089](https://github.com/gameacc2025/martest/actions/runs/47150360089) — all 21 migrations applied to fresh PostgreSQL; 101 Prisma models / 102 PostgreSQL tables; schema parity and all 101 model-table / 1,009 scalar-column comments passed.
-- **Runtime + Browser PASS:** [47150359666](https://github.com/gameacc2025/martest/actions/runs/47150359666) — Compose health, migration/parity, seeds twice, 90 retail balances and immutable movements unchanged, catalog/checkout, B2C order/sandbox-payment/reservation, price-tier/inventory concurrency, notification idempotency, CRM conversion/merge/rollback, role grants, 12/12 Playwright tests and teardown.
-- **P0 RBAC:** company ACTIVE requires `companies.activate`; INACTIVE/SUSPENDED require `companies.deactivate`. Cross-direction privilege regression tests pass.
-- **Audit integrity:** user access-state AuditLog now captures previous and next `AccessProfile.isActive` values.
-- **Support attachment safety:** storage keys are constrained to one generated filename under the support attachments root; invalid/traversal keys are rejected. Physical file removal occurs only after the DB metadata transaction commits.
-- **Not verified:** owner-local Windows workspace, local Docker daemon, local/shared PostgreSQL and production. GitHub-hosted disposable runtime is not evidence those environments have been upgraded.
-- **Remaining gates:** exhaustive route-wide tenant/IDOR and XSS consumer audit; F2 reporting semantics/performance SLO; F3–F5 visual/RTL/contrast/keyboard/zoom/reflow audit; real SMTP/Twilio delivery; AuditLog retention/legal policy; live payment, cancellation, returns/refunds, finance/settlement and production approval. Do not infer owner/legal/provider decisions.
-
+- **Latest verified code SHA:** `483c859dfd81399bfd1fd12ae52bb0a392c32355` on existing `main`.
+- **CI PASS:** [47192831119](https://github.com/gameacc2025/martest/actions/runs/47192831119) — 87 frontend/shared test files, 524 frontend/shared tests, 18 architecture/session tests, 1,986 backend tests; Website, Company and Admin production builds passed.
+- **Fresh PostgreSQL Migration PASS:** [47192831107](https://github.com/gameacc2025/martest/actions/runs/47192831107) — all 21 migrations applied; 101 Prisma models / 102 PostgreSQL tables; model/table parity and all 101 table / 1,009 scalar-column comments passed.
+- **Runtime + Browser PASS:** [47192831108](https://github.com/gameacc2025/martest/actions/runs/47192831108) — Compose health, migrations/parity, seeds twice, retail seed idempotency, catalog/checkout, B2C order/sandbox-payment/reservation, price-tier and inventory concurrency, notification idempotency, CRM transaction/concurrency, role grants, 12/12 Playwright tests and teardown.
+- **Support attachment rollback fix:** uploaded files are removed when attachment metadata creation or transactional notification work fails; regression test simulates a DB rollback.
+- **Not verified:** owner-local Windows workspace, local Docker daemon, local/shared PostgreSQL and production. GitHub-hosted disposable runtime does not prove those environments are upgraded.
 
 ---
 
@@ -17,7 +13,20 @@
 
 - Added central transactional AuditLog events `SUPPORT_SLA_PAUSED` and `SUPPORT_SLA_RESUMED`. They capture actor, ticket identity and safe state/elapsed-working-time metadata; free-form pause/resume reasons remain only in the domain SupportEvent, not AuditLog.
 - The Support SLA worker now evaluates future at-risk windows as well as overdue deadlines, uses a rolling ID cursor across active tickets, and reports newly emitted warnings/escalations separately from breach observations.
-- Audit/notification review: Auth login, refresh/reuse detection, logout/session revocation, password change/reset and auth-challenge issue/verify/consume/invalidation already have explicit audit producers. Notification read/folder/preference mutations are transaction-audited. Delivery attempts remain in the operational `NotificationDelivery` state table; there is currently no admin announcement route/caller. `ADMIN_ANNOUNCEMENT` is catalog-only and is explicitly documented as unavailable until audience, permission, idempotency, rate-limit and AuditLog design are implemented.
+- Audit/notification review: Auth login, refresh/reuse detection, logout/session revocation, password change/reset and auth-challenge issue/verify/co
+
+
+## 2026-12-03 — SUPPORT-ATTACHMENT-ROLLBACK-CLEANUP-01 — Remove orphaned uploads after DB rollback
+- **Status:** DONE
+- **Goal:** prevent a physical support attachment from remaining on disk when its metadata transaction fails.
+- **Finding:** `uploadAttachment` stored the file before the Prisma transaction; a transaction failure (including transactional notification failure) left an unreferenced file.
+- **Changes:** wrapped attachment metadata/notification transaction in cleanup-on-error; `removeStoredFile` now removes the newly stored key before the original error is rethrown. Added a regression test with a simulated transaction failure and filesystem cleanup assertion.
+- **Files:** `backend/src/modules/support/support.service.js`; `backend/src/modules/support/support.service.test.js`.
+- **Verification:** CI PASS — 87 frontend/shared test files / 524 tests, 18 architecture/session tests, 1,986 backend tests, three production builds. Fresh PostgreSQL migration PASS — 21 migrations, 101 Prisma models / 102 tables, 1,009 scalar-column comments. Runtime PASS — seed idempotency, B2C order/payment/reservation and B2B RFQ, concurrency checks, 12/12 Playwright tests, teardown.
+- **Commit / push:** `483c859dfd81399bfd1fd12ae52bb0a392c32355`; pushed directly to existing `main`; remote HEAD verified at the same SHA.
+- **Read-only security review:** Address ownership, Company route context, CRM STAFF+permission guards, Support ticket/attachment scope, Inquiry buyer/supplier response scope, B2C customer order ownership and B2B seller-order company scope were inspected. No new cross-tenant bypass was confirmed in these reviewed paths; this is not a complete route-wide audit.
+- **Next:** continue P0 review of Product nested resources, remaining API domains and all rich HTML/Markdown sinks; retain B2B and B2C regression coverage.
+nsume/invalidation already have explicit audit producers. Notification read/folder/preference mutations are transaction-audited. Delivery attempts remain in the operational `NotificationDelivery` state table; there is currently no admin announcement route/caller. `ADMIN_ANNOUNCEMENT` is catalog-only and is explicitly documented as unavailable until audience, permission, idempotency, rate-limit and AuditLog design are implemented.
 - Notification event comments were corrected: ORDER_* events are part of the active B2C sandbox lifecycle; live payments/refunds/payouts remain gated.
 - Code commits: `fd80a73f8cc8d0af52fa23b2465f8a7b2fb68396` and `312568e1442dce57c5b6c016a5bff910af36a262`. Tests added; verification remains pending on the current main SHA.
 
