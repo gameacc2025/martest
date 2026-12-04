@@ -8,14 +8,15 @@
 
 ## Latest verified source
 
-Code SHA: `7923639451aa31db58b43d9f4826573a696ade8f`
+Code SHA: `55ae3ae274f876d3279ea67375953c5f41b4456f`
 
-- CI: [47277178223](https://github.com/gameacc2025/martest/actions/runs/47277178223) — PASS (87 frontend/shared files / 524 tests, 1,988 backend tests, 18 architecture/session tests, three builds).
-- Fresh PostgreSQL migrations: [47277178075](https://github.com/gameacc2025/martest/actions/runs/47277178075) — PASS (21 migrations, 101 Prisma models, 102 tables, 1,009 scalar columns and complete comments).
-- Runtime/browser: [47277178220](https://github.com/gameacc2025/martest/actions/runs/47277178220) — PASS (seed idempotency, B2C order/payment/reservation, B2B RFQ, concurrency, role grants, 12/12 browser tests and teardown).
+- CI: [47278133959](https://github.com/gameacc2025/martest/actions/runs/47278133959) — PASS (87 frontend/shared files / 524 tests, 1,990 backend tests, 18 architecture/session tests, three builds).
+- Fresh PostgreSQL migrations: [47278133915](https://github.com/gameacc2025/martest/actions/runs/47278133915) — PASS (21 migrations, 101 Prisma models, 102 tables, 1,009 scalar columns and complete comments).
+- Runtime/browser: [47278133887](https://github.com/gameacc2025/martest/actions/runs/47278133887) — PASS (seed idempotency, B2C order/payment/reservation, B2B RFQ, concurrency, role grants, 12/12 browser tests and teardown).
 
 ## Completed latest slice
 
+- AuditLog CSV export neutralizes spreadsheet formula prefixes; new tests cover formula payloads and unchanged JSON.
 - Product status-history and activity-log child queries now reapply company ownership through the parent Product relation.
 - Inventory reads now pass the Prisma client correctly to all four transaction-aware service queries; controller regression test verifies each argument.
 - Product ownership is revalidated inside 11 write transactions: product update/delete, price-tier create/update/delete, image upload/delete/primary/sort and document upload/delete.
