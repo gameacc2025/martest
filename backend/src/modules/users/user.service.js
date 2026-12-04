@@ -370,8 +370,8 @@ async function updateUser(userId, data, caller) {
   }
   if (isSuperAdmin && data.type !== undefined) accessData.type = data.type;
 
-  const targetAccessType = accessData.type ?? existing.accessProfile?.type ?? 'CUSTOMER';
-  if (isSuperAdmin && Object.hasOwn(accessData, 'type') && !['STAFF', 'COMPANY', 'CUSTOMER'].includes(targetAccessType)) {
+  const targetAccessType = accessData.type ?? existing.accessProfile?.type;
+  if (isSuperAdmin && Object.hasOwn(accessData, 'type') && !['STAFF', 'COMPANY'].includes(targetAccessType)) {
     throw { statusCode: 400, code: 'INVALID_ACCESS_TYPE', message: 'نوع دسترسی معتبر نیست.' };
   }
   if (isSuperAdmin && targetAccessType === 'COMPANY' && (Object.hasOwn(accessData, 'type') || Object.hasOwn(accessData, 'companyId'))) {
@@ -393,6 +393,8 @@ async function updateUser(userId, data, caller) {
     accessData.companyId = null;
   } else if (isSuperAdmin && targetAccessType === 'STAFF' && accessData.companyId != null) {
     throw { statusCode: 400, code: 'STAFF_COMPANY_NOT_ALLOWED', message: 'کاربر STAFF نمی‌تواند به شرکت متصل باشد.' };
+  } else if (isSuperAdmin && !targetAccessType && Object.hasOwn(accessData, 'companyId')) {
+    throw { statusCode: 400, code: 'ACCESS_PROFILE_REQUIRED', message: 'برای تغییر شرکت، ابتدا نوع دسترسی کاربر را مشخص کنید.' };
   }
   if (data.isAccessActive !== undefined && !!data.isAccessActive !== !!existing.accessProfile?.isActive) {
     const requiredPermission = data.isAccessActive ? 'users.activate' : 'users.deactivate';

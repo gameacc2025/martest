@@ -740,9 +740,22 @@ test('updateUser: changing type to COMPANY requires a valid company', async () =
   assert.equal(calls.accessProfileUpsert.length, 0);
 });
 
+test('updateUser: rejects access types that are not part of the AccessProfile enum', async () => {
+  resetMocks();
+  fx.userById = dbUser({ accessProfile: { id: 1, type: 'STAFF', companyId: null } });
+
+  await assert.rejects(
+    () => updateUser(5, { type: 'CUSTOMER' }, caller({ roles: [SUPER_ADMIN_ROLE] })),
+    (err) => err.statusCode === 400 && err.code === 'INVALID_ACCESS_TYPE',
+  );
+  assert.equal(calls.accessProfileUpsert.length, 0);
+  assert.equal(calls.userRoleDeleteMany.length, 0);
+});
+
 test('updateUser: a SUPER_ADMIN can move a user to a different company via companyId', async () => {
   resetMocks();
-  fx.userById = dbUser({ accessProfile: { companyId: 10 } });
+  fx.userById = dbUser({ accessProfile: { type: 'COMPANY', companyId: 10 } });
+  fx.company = { id: 20 };
 
   await updateUser(5, { companyId: '20' }, caller({ roles: [SUPER_ADMIN_ROLE] }));
 
