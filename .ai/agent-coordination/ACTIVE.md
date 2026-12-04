@@ -8,15 +8,15 @@
 
 ## Latest verified source
 
-Code SHA: `3077133165a4046e7807a05c95938e80a7cbf0e1`
+Code SHA: `098941daf1c36e3234ae869b15f618c0c1ff851d`
 
-- CI: [47279253826](https://github.com/gameacc2025/martest/actions/runs/47279253826) — PASS (87 frontend/shared files / 524 tests, 1,994 backend tests, 18 architecture/session tests, three builds).
+- CI: [47279253826](https://github.com/gameacc2025/martest/actions/runs/47279253826) — PASS (87 frontend/shared files / 524 tests, 1,997 backend tests, 18 architecture/session tests, three builds).
 - Fresh PostgreSQL migrations: [47279253823](https://github.com/gameacc2025/martest/actions/runs/47279253823) — PASS (21 migrations, 101 Prisma models, 102 tables, 1,009 scalar columns and complete comments).
 - Runtime/browser: [47279253928](https://github.com/gameacc2025/martest/actions/runs/47279253928) — PASS (seed idempotency, B2C order/payment/reservation, B2B RFQ, concurrency, role grants, 12/12 browser tests and teardown).
 
 ## Completed latest slice
 
-- User company moves reject non-COMPANY accounts and remove out-of-scope STAFF/SUPER_ADMIN roles transactionally before changing the company.
+- updateUser and moveUserToCompany now remove out-of-scope roles transactionally on access-type changes; SUPER_ADMIN is never carried across a transition. Explicit company unassignment remains supported.
 - Inventory COMPANY reads now filter balance, movements and reservations by the current parent Product company in each database query; STAFF cross-company path remains.
 - AuditLog CSV export neutralizes spreadsheet formula prefixes; new tests cover formula payloads and unchanged JSON.
 - Product status-history and activity-log child queries now reapply company ownership through the parent Product relation.
