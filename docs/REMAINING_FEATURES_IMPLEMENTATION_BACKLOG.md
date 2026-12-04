@@ -1,7 +1,7 @@
 ## 2026-12-04 — Current execution status (authoritative)
 
-- **Latest verified application code SHA:** `1492dadd47c6c4cee4d6016611902f869e7aaadb` on existing `main`; B2B and B2C remain active in parallel.
-- **CI PASS:** [47279253826](https://github.com/gameacc2025/martest/actions/runs/47279253826) — 87 frontend/shared test files / 524 tests, 18 architecture/session tests, 1,992 backend tests; all three frontend builds passed.
+- **Latest verified application code SHA:** `3077133165a4046e7807a05c95938e80a7cbf0e1` on existing `main`; B2B and B2C remain active in parallel.
+- **CI PASS:** [47279253826](https://github.com/gameacc2025/martest/actions/runs/47279253826) — 87 frontend/shared test files / 524 tests, 18 architecture/session tests, 1,994 backend tests; all three frontend builds passed.
 - **Database Migration PASS:** [47279253823](https://github.com/gameacc2025/martest/actions/runs/47279253823) — all 21 migrations applied; 101 Prisma models / 102 PostgreSQL tables; schema parity and all 101 model-table / 1,009 scalar-column comments passed.
 - **Runtime + Browser PASS:** [47279253928](https://github.com/gameacc2025/martest/actions/runs/47279253928) — Compose health, migrations/parity, seeds twice, retail seed idempotency, catalog/checkout, B2C order/payment/reservation, concurrency, notifications, CRM transaction/concurrency, role grants, 12/12 Playwright tests and teardown.
 - **P0 Support correction:** upload failure after physical storage now removes the stored file when the DB metadata/notification transaction rolls back; regression test is included.
@@ -10,6 +10,7 @@
 - **Product history correction:** COMPANY status-history and activity-log queries enforce current parent ownership in the same child query; STAFF cross-company review remains allowed.
 - **Audit CSV correction:** spreadsheet formula prefixes are neutralized in CSV cells, with regression tests; JSON export is unchanged.
 - **Inventory tenant correction:** COMPANY balance, movement and reservation reads now filter by the current Product company in the database query; checkout-key lookup is company-scoped.
+- **User role-scope correction:** company moves reject STAFF/CUSTOMER accounts and remove any stale STAFF/SUPER_ADMIN roles transactionally; valid COMPANY roles remain.
 - **Security review completed in this pass:** Address ownership, Company route context, CRM STAFF/permission gates, Support ticket/attachment scope, Inquiry buyer/supplier response scope, B2C customer-order ownership and B2B seller-order company scope inspected. No new cross-tenant bypass confirmed in those reviewed paths; remaining domains are not yet fully audited.
 - **Not verified:** owner-local Windows workspace, local Docker daemon, local/shared PostgreSQL and production. GitHub-hosted disposable runtime does not prove those environments are upgraded.
 - **Remaining release gates:** remaining route-wide tenant/IDOR review outside the audited Product write paths; repository-wide HTML/Markdown sink discovery (targeted CMS sinks reviewed); F2 reporting semantics/performance SLO; F3–F5 visual/RTL/contrast/keyboard/zoom/reflow audit; SMTP/Twilio real-provider tests; AuditLog retention/legal decision; live payment, cancellation, returns/refunds, finance/settlement and production approval. Do not invent owner/legal/provider decisions.
@@ -22,7 +23,7 @@
 
 > **AD-4 is superseded:** B2C Retail, Cart, Checkout, Orders and Wishlist operate in parallel with B2B Inquiry/RFQ. Do not disable B2C or remove B2B Inquiry/RFQ.
 
-- **Latest verified application code SHA:** `1492dadd47c6c4cee4d6016611902f869e7aaadb`.
+- **Latest verified application code SHA:** `3077133165a4046e7807a05c95938e80a7cbf0e1`.
 - **Verification:** CI [47150360353](https://github.com/gameacc2025/martest/actions/runs/47150360353) PASS — 87 frontend/shared files, 1,985 backend tests, 18 architecture/session tests and three builds. Fresh PostgreSQL [47150360089](https://github.com/gameacc2025/martest/actions/runs/47150360089) PASS — 21 migrations, 101 Prisma models / 102 tables, schema parity and 1,009 scalar-column comments. Runtime [47150359666](https://github.com/gameacc2025/martest/actions/runs/47150359666) PASS — seeds twice, retail/order/payment/reservation lifecycle, concurrency, notifications, CRM, role grants, 12/12 browser tests and teardown.
 - **P0/P1 RBAC correction:** Company ACTIVE requires `companies.activate`; INACTIVE/SUSPENDED require `companies.deactivate`. Opposite-direction transitions are denied by regression tests.
 - **Audit integrity correction:** User access-state AuditLog records the previous and next `AccessProfile.isActive` values.
