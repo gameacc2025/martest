@@ -270,6 +270,28 @@ test('tenant isolation: a company cannot manage another company\'s product (403)
   );
 });
 
+test('nested product writes re-check tenant ownership inside the write transaction', async () => {
+  fx.product = draftProduct({ companyId: 10 });
+  const originalTransaction = mockPrisma.$transaction;
+  mockPrisma.$transaction = async (callback) => {
+    // Simulate an ownership transfer after the initial authorization read but
+    // before the transaction starts. The in-transaction check must fail closed.
+    fx.product = { ...fx.product, companyId: 20 };
+    return callback(mockPrisma);
+  };
+
+  try {
+    await assert.rejects(
+      () => service.addPriceTier(1, { minQuantity: 1, price: 100 }, companyA),
+      (err) => err.statusCode === 403 && err.code === 'FORBIDDEN',
+    );
+    assert.equal((calls['productPriceTier.create'] || []).length, 0);
+    assert.equal((calls['productStatusHistory.create'] || []).length, 0);
+  } finally {
+    mockPrisma.$transaction = originalTransaction;
+  }
+});
+
 test('tenant isolation: SUPER_ADMIN role in COMPANY context cannot manage another company product', async () => {
   fx.product = draftProduct({ companyId: 20 });
   await assert.rejects(

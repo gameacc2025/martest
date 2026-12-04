@@ -1283,6 +1283,7 @@ async function updateProduct(id, data, caller) {
   const statusChanged = updateData.status && updateData.status !== previousStatus;
 
   const updated = await prisma.$transaction(async (tx) => {
+    await assertCanManageProductById(productId, caller, 'products.update', tx);
     const saved = await tx.product.update({ where: { id: productId }, data: updateData, include: productInclude });
 
     if (priceTiersChanged) {
@@ -1294,7 +1295,7 @@ async function updateProduct(id, data, caller) {
           if (Number(existingTier.minQuantity) === 1 && !submittedRetailTier) {
             await recordPriceSnapshot(tx, productId, existingTier, 'DELETE');
           }
-          await tx.productPriceTier.delete({ where: { id: Number(existingTier.id) } });
+          await tx.productPriceTier.delete({ where: { id: Number(existingTier.id), productId } });
         }
       }
       for (const tier of submittedPriceTiers) {
@@ -1310,7 +1311,7 @@ async function updateProduct(id, data, caller) {
           if (wasRetail && !isRetail && !submittedRetailTier) {
             await recordPriceSnapshot(tx, productId, before, 'DELETE');
           }
-          const record = await tx.productPriceTier.update({ where: { id: tierId }, data: tierData });
+          const record = await tx.productPriceTier.update({ where: { id: tierId, productId }, data: tierData });
           if (!wasRetail && isRetail) {
             if (existingRetailTier) {
               if (Number(existingRetailTier.price) !== Number(record.price)) {
@@ -1419,6 +1420,7 @@ async function deleteProduct(id, caller) {
   // Soft deletion is a lifecycle event: keep the product recoverable and write
   // its audit trail atomically with the archive/deletion marker.
   return prisma.$transaction(async (tx) => {
+    await assertCanManageProductById(productId, caller, 'products.delete', tx);
     const archived = await tx.product.update({
       where: { id: productId },
       data: { status: 'ARCHIVED', deletedAt: new Date() },
@@ -1450,9 +1452,9 @@ async function deleteProduct(id, caller) {
   });
 }
 
-async function assertCanManageProductById(productId, caller, permission = 'products.update') {
+async function assertCanManageProductById(productId, caller, permission = 'products.update', client = prisma) {
   assertStaffPermission(caller, permission);
-  const product = await prisma.product.findFirst({ where: { id: Number(productId), deletedAt: null }, select: { id: true, companyId: true, status: true } });
+  const product = await client.product.findFirst({ where: { id: Number(productId), deletedAt: null }, select: { id: true, companyId: true, status: true } });
   if (!product) throw { statusCode: 404, code: 'PRODUCT_NOT_FOUND', message: 'Product not found.' };
   assertCompanyCanEdit(product, caller, permission);
   return product;
@@ -1505,6 +1507,7 @@ async function addPriceTier(productId, data, caller) {
   const statusChanged = policy.nextStatus !== previousStatus;
 
   const created = await prisma.$transaction(async (tx) => {
+    await assertCanManageProductById(product.id, caller, 'products.update', tx);
     const record = await tx.productPriceTier.create({ data: { ...tier, productId: product.id } });
     await recordPriceSnapshot(tx, product.id, record, 'CREATE');
 
@@ -1560,6 +1563,7 @@ async function updatePriceTier(productId, tierId, data, caller) {
   if (existing.unit !== tier.unit) changes.push(`واحد: ${existing.unit || '-'} → ${tier.unit || '-'}`);
 
   const updated = await prisma.$transaction(async (tx) => {
+    await assertCanManageProductById(product.id, caller, 'products.update', tx);
     // Retail chart points are created only for entering retail or an actual
     // retail price change. Wholesale and metadata-only edits do not add points.
     const wasRetail = Number(existing.minQuantity) === 1;
@@ -1568,7 +1572,7 @@ async function updatePriceTier(productId, tierId, data, caller) {
     if (wasRetail && !isRetail) {
       await recordPriceSnapshot(tx, product.id, existing, 'DELETE');
     }
-    const record = await tx.productPriceTier.update({ where: { id: existing.id }, data: tier });
+    const record = await tx.productPriceTier.update({ where: { id: existing.id, productId: product.id }, data: tier });
     if (!wasRetail && isRetail) {
       await recordPriceSnapshot(tx, product.id, record, 'CREATE');
     } else if (wasRetail && isRetail && priceChanged) {
@@ -1622,8 +1626,9 @@ async function deletePriceTier(productId, tierId, caller) {
   const statusChanged = policy.nextStatus !== previousStatus;
 
   return prisma.$transaction(async (tx) => {
+    await assertCanManageProductById(product.id, caller, 'products.update', tx);
     await recordPriceSnapshot(tx, product.id, existing, 'DELETE');
-    const deleted = await tx.productPriceTier.delete({ where: { id: existing.id } });
+    const deleted = await tx.productPriceTier.delete({ where: { id: existing.id, productId: product.id } });
     if (policy.editsSinceApproval !== (product.editsSinceApproval ?? 0) || statusChanged) {
       await tx.product.update({
         where: { id: product.id },
@@ -1674,6 +1679,7 @@ async function uploadImage(productId, file, caller) {
 
   try {
     return await prisma.$transaction(async (tx) => {
+      await assertCanManageProductById(product.id, caller, 'product_images.create', tx);
       if (isPrimary) await tx.productImage.updateMany({ where: { productId: product.id }, data: { isPrimary: false } });
       const image = await tx.productImage.create({
         data: {
@@ -1711,7 +1717,8 @@ async function deleteImage(productId, imageId, caller) {
   if (!image) throw { statusCode: 404, code: 'IMAGE_NOT_FOUND', message: 'Product image not found.' };
 
   await prisma.$transaction(async (tx) => {
-    await tx.productImage.delete({ where: { id: image.id } });
+    await assertCanManageProductById(product.id, caller, 'product_images.delete', tx);
+    await tx.productImage.delete({ where: { id: image.id, productId: product.id } });
     await addActivityLog(tx, product.id, Number(caller.id), 'IMAGE_DELETE', `حذف تصویر ${image.url}`);
     await recordAuditLogExplicit({
       tx,
@@ -1727,7 +1734,7 @@ async function deleteImage(productId, imageId, caller) {
 
     if (image.isPrimary) {
       const nextImage = await tx.productImage.findFirst({ where: { productId: product.id }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] });
-      if (nextImage) await tx.productImage.update({ where: { id: nextImage.id }, data: { isPrimary: true } });
+      if (nextImage) await tx.productImage.update({ where: { id: nextImage.id, productId: product.id }, data: { isPrimary: true } });
     }
   });
   await removeStoredFile(image.url);
@@ -1739,8 +1746,9 @@ async function setPrimaryImage(productId, imageId, caller) {
   if (!image) throw { statusCode: 404, code: 'IMAGE_NOT_FOUND', message: 'Product image not found.' };
 
   return prisma.$transaction(async (tx) => {
+    await assertCanManageProductById(product.id, caller, 'product_images.update', tx);
     await tx.productImage.updateMany({ where: { productId: product.id }, data: { isPrimary: false } });
-    const updated = await tx.productImage.update({ where: { id: image.id }, data: { isPrimary: true } });
+    const updated = await tx.productImage.update({ where: { id: image.id, productId: product.id }, data: { isPrimary: true } });
     await addActivityLog(tx, product.id, Number(caller.id), 'IMAGE_SET_PRIMARY', `تصویر اصلی: ${image.url}`);
     await recordAuditLogExplicit({
       tx,
@@ -1771,8 +1779,9 @@ async function sortImages(productId, images, caller) {
   }
 
   await prisma.$transaction(async (tx) => {
+    await assertCanManageProductById(product.id, caller, 'product_images.update', tx);
     await Promise.all(images.map((image) => tx.productImage.update({
-      where: { id: Number(image.id) },
+      where: { id: Number(image.id), productId: product.id },
       data: { sortOrder: Number(image.sortOrder) },
     })));
     await addActivityLog(tx, product.id, Number(caller.id), 'IMAGE_SORT', 'ترتیب تصاویر تغییر کرد');
@@ -1808,6 +1817,7 @@ async function uploadDocument(productId, file, caller) {
 
   try {
     return await prisma.$transaction(async (tx) => {
+      await assertCanManageProductById(product.id, caller, 'product_documents.create', tx);
       const document = await tx.productDocument.create({
         data: {
           productId: product.id,
@@ -1843,7 +1853,8 @@ async function deleteDocument(productId, documentId, caller) {
   if (!document) throw { statusCode: 404, code: 'DOCUMENT_NOT_FOUND', message: 'Product document not found.' };
 
   await prisma.$transaction(async (tx) => {
-    await tx.productDocument.delete({ where: { id: document.id } });
+    await assertCanManageProductById(product.id, caller, 'product_documents.delete', tx);
+    await tx.productDocument.delete({ where: { id: document.id, productId: product.id } });
     await addActivityLog(tx, product.id, Number(caller.id), 'DOCUMENT_DELETE', `حذف سند ${document.title}`);
     await recordAuditLogExplicit({
       tx,
