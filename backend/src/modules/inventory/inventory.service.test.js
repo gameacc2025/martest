@@ -487,6 +487,28 @@ test('expireReservations releases expired reservations', async () => {
   assert.equal(balance.reserved, 0);
 });
 
+test('company-scoped inventory reads reapply parent product ownership in the database query', async () => {
+  const calls = {};
+  const tx = {
+    inventoryBalance: { findFirst: async (args) => { calls.balance = args; return { id: 1, productId: 7, onHand: 10, reserved: 2, createdAt: new Date(), updatedAt: new Date() }; } },
+    inventoryMovement: { findMany: async (args) => { calls.movements = args; return []; }, count: async (args) => { calls.movementCount = args; return 0; } },
+    inventoryReservation: { findMany: async (args) => { calls.reservations = args; return []; }, findFirst: async (args) => { calls.checkout = args; return null; } },
+  };
+  await getBalance(tx, 7, 12);
+  await getAvailableStock(tx, 7, 12);
+  await getMovements(tx, { productId: 7, companyId: 12 });
+  await getActiveReservations(tx, 7, 12);
+  await getReservationByCheckoutKey(tx, 'company-key', 12);
+  for (const key of ['balance', 'movements', 'reservations', 'checkout']) {
+    assert.deepEqual(calls[key].where.product, { is: { companyId: 12, deletedAt: null } });
+  }
+  assert.deepEqual(calls.movementCount.where.product, { is: { companyId: 12, deletedAt: null } });
+  assert.equal(calls.balance.where.productId, 7);
+  assert.equal(calls.movements.where.productId, 7);
+  assert.equal(calls.reservations.where.productId, 7);
+  assert.equal(calls.checkout.where.checkoutKey, 'company-key');
+});
+
 test('getAvailableStock calculates available correctly', async () => {
   const mockTx = {
     inventoryBalance: {

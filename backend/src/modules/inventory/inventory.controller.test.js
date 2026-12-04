@@ -40,12 +40,12 @@ injectMock('../../config/db', dbMock);
 
 injectMock('./inventory.service', {
   INVENTORY_MOVEMENT_TYPES: { RECEIPT: 'RECEIPT' },
-  getBalance: async (client, productId) => { inventoryReadCalls.balance = { client, productId }; balanceCalls++; return { productId, onHand: 5, reserved: 1 }; },
-  getAvailableStock: async (client, productId) => { inventoryReadCalls.available = { client, productId }; return { productId, available: 4 }; },
+  getBalance: async (client, productId, companyId) => { inventoryReadCalls.balance = { client, productId, companyId }; balanceCalls++; return { productId, onHand: 5, reserved: 1 }; },
+  getAvailableStock: async (client, productId, companyId) => { inventoryReadCalls.available = { client, productId, companyId }; return { productId, available: 4 }; },
   getMovements: async (client, options) => { inventoryReadCalls.movements = { client, options }; return { items: [], total: 0 }; },
-  getActiveReservations: async (client, productId) => { inventoryReadCalls.reservations = { client, productId }; return []; },
-  getReservationByCheckoutKey: async (client, checkoutKey) => {
-    reservationLookup = { client, checkoutKey };
+  getActiveReservations: async (client, productId, companyId) => { inventoryReadCalls.reservations = { client, productId, companyId }; return []; },
+  getReservationByCheckoutKey: async (client, checkoutKey, companyId) => {
+    reservationLookup = { client, checkoutKey, companyId };
     return { id: 1, productId: 77, checkoutKey };
   },
   adjustStock: async (transaction, args) => {
@@ -135,6 +135,7 @@ test('COMPANY can read inventory only for its own product', async () => {
   await controller.getBalance({ params: { id: '77' }, user: { id: 42, accessType: 'COMPANY', companyId: 12 } }, reply);
 
   assert.equal(balanceCalls, 1);
+  assert.equal(inventoryReadCalls.balance.companyId, 12);
   assert.equal(response.data.available, 4);
 });
 
@@ -148,11 +149,28 @@ test('inventory read handlers pass the Prisma client to every transaction-aware 
   await controller.listMovements({ params: { id: '77' }, query: { page: 1, limit: 10 }, user }, reply);
   await controller.listActiveReservations({ params: { id: '77' }, user }, reply);
 
-  assert.deepEqual(inventoryReadCalls.balance, { client: dbMock, productId: 77 });
+  assert.deepEqual(inventoryReadCalls.balance, { client: dbMock, productId: 77, companyId: null });
   assert.deepEqual(inventoryReadCalls.available, { client: dbMock, productId: 77 });
   assert.equal(inventoryReadCalls.movements.client, dbMock);
   assert.equal(inventoryReadCalls.movements.options.productId, 77);
+  assert.equal(inventoryReadCalls.movements.options.companyId, null);
   assert.deepEqual(inventoryReadCalls.reservations, { client: dbMock, productId: 77 });
+});
+test('COMPANY inventory reads pass the verified company ID into each scoped service query', async () => {
+  Object.keys(inventoryReadCalls).forEach((key) => delete inventoryReadCalls[key]);
+  ownedProduct = { id: 77 };
+  const user = { id: 42, accessType: 'COMPANY', companyId: 12 };
+  const reply = { send(value) { return value; }, code() { return this; } };
+
+  await controller.getBalance({ params: { id: '77' }, user }, reply);
+  await controller.getAvailableStock({ params: { id: '77' }, user }, reply);
+  await controller.listMovements({ params: { id: '77' }, query: { page: 1, limit: 10 }, user }, reply);
+  await controller.listActiveReservations({ params: { id: '77' }, user }, reply);
+
+  assert.equal(inventoryReadCalls.balance.companyId, 12);
+  assert.equal(inventoryReadCalls.available.companyId, 12);
+  assert.equal(inventoryReadCalls.movements.options.companyId, 12);
+  assert.equal(inventoryReadCalls.reservations.companyId, 12);
 });
 
 test('reservation lookup receives the Prisma client and applies company ownership checks', async () => {
@@ -172,6 +190,7 @@ test('reservation lookup receives the Prisma client and applies company ownershi
 
   assert.equal(reservationLookup.client, dbMock);
   assert.equal(reservationLookup.checkoutKey, 'company-reservation-lookup-key');
+  assert.equal(reservationLookup.companyId, 12);
   assert.equal(statusCode, 404);
   assert.equal(response.error.code, 'NOT_FOUND');
 });

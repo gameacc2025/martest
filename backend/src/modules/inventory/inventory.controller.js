@@ -3,6 +3,10 @@ const svc = require('./inventory.service');
 const { getPaginationParams, buildPaginatedResponse } = require('../../utils/pagination');
 const { success } = require('../../utils/success');
 const { toPositiveInt } = require('../products/product.service');
+function getCompanyScopeId(request) {
+  return request.user?.accessType === 'COMPANY' ? Number(request.user.companyId) : null;
+}
+
 async function assertCompanyProductScope(request, productId, reply) {
   if (request.user?.accessType !== 'COMPANY') return true;
   const companyId = Number(request.user.companyId);
@@ -34,7 +38,7 @@ async function assertCompanyProductScope(request, productId, reply) {
 async function getBalance(request, reply) {
   const productId = toPositiveInt(request.params.id, 'productId');
   if (!(await assertCompanyProductScope(request, productId, reply))) return;
-  const balance = await svc.getBalance(prisma, productId);
+  const balance = await svc.getBalance(prisma, productId, getCompanyScopeId(request));
   if (!balance) return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Inventory balance not found' } });
   return reply.send(success({
     ...balance,
@@ -45,7 +49,7 @@ async function getBalance(request, reply) {
 async function getAvailableStock(request, reply) {
   const productId = toPositiveInt(request.params.id, 'productId');
   if (!(await assertCompanyProductScope(request, productId, reply))) return;
-  const stock = await svc.getAvailableStock(prisma, productId);
+  const stock = await svc.getAvailableStock(prisma, productId, getCompanyScopeId(request));
   return reply.send(success(stock));
 }
 
@@ -54,6 +58,7 @@ async function listMovements(request, reply) {
   if (!(await assertCompanyProductScope(request, productId, reply))) return;
   const { page, limit, skip, take } = getPaginationParams(request.query);
   const { movementType, from, to } = request.query;
+  const companyId = getCompanyScopeId(request);
 
   const { items, total } = await svc.getMovements(prisma, {
     productId,
@@ -62,6 +67,7 @@ async function listMovements(request, reply) {
     movementType,
     from: from ? new Date(from) : undefined,
     to: to ? new Date(to) : undefined,
+    companyId,
   });
 
   return reply.send(buildPaginatedResponse(items, total, page, limit));
@@ -70,13 +76,17 @@ async function listMovements(request, reply) {
 async function listActiveReservations(request, reply) {
   const productId = toPositiveInt(request.params.id, 'productId');
   if (!(await assertCompanyProductScope(request, productId, reply))) return;
-  const reservations = await svc.getActiveReservations(prisma, productId);
+  const reservations = await svc.getActiveReservations(prisma, productId, getCompanyScopeId(request));
   return reply.send(success(reservations));
 }
 
 async function getReservationByCheckoutKey(request, reply) {
   const { checkoutKey } = request.params;
-  const reservation = await svc.getReservationByCheckoutKey(prisma, checkoutKey);
+  const companyId = getCompanyScopeId(request);
+  if (companyId !== null && (!Number.isSafeInteger(companyId) || companyId <= 0)) {
+    return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Reservation not found' } });
+  }
+  const reservation = await svc.getReservationByCheckoutKey(prisma, checkoutKey, companyId);
   if (!reservation) return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Reservation not found' } });
   if (!(await assertCompanyProductScope(request, reservation.productId, reply))) return;
   return reply.send(success(reservation));

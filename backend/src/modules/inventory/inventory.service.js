@@ -617,17 +617,27 @@ async function expireReservations(client, before = new Date()) {
   }
   return expiredCount;
 }
+function buildInventoryProductWhere(productId, companyId = null) {
+  const where = { productId: Number(productId) };
+  if (companyId !== null && companyId !== undefined) {
+    where.product = { is: { companyId: Number(companyId), deletedAt: null } };
+  }
+  return where;
+}
+
 /**
  * Get current inventory balance for a product.
  * @param {Prisma.TransactionClient|PrismaClient} tx - Prisma transaction client or main client
  * @param {number} productId - Product ID
+ * @param {number|null} [companyId] - Optional owning company scope for panel reads
  * @returns {Promise<Object|null>}
  */
-async function getBalance(tx, productId) {
-  return tx.inventoryBalance.findUnique({
-    where: { productId },
-    select: { id: true, productId: true, onHand: true, reserved: true, createdAt: true, updatedAt: true },
-  });
+async function getBalance(tx, productId, companyId = null) {
+  const where = buildInventoryProductWhere(productId, companyId);
+  const select = { id: true, productId: true, onHand: true, reserved: true, createdAt: true, updatedAt: true };
+  return companyId === null || companyId === undefined
+    ? tx.inventoryBalance.findUnique({ where: { productId: Number(productId) }, select })
+    : tx.inventoryBalance.findFirst({ where, select });
 }
 
 /**
@@ -636,8 +646,8 @@ async function getBalance(tx, productId) {
  * @param {number} productId - Product ID
  * @returns {Promise<{onHand: number, reserved: number, available: number}>}
  */
-async function getAvailableStock(tx, productId) {
-  const balance = await getBalance(tx, productId);
+async function getAvailableStock(tx, productId, companyId = null) {
+  const balance = await getBalance(tx, productId, companyId);
   if (!balance) return { onHand: 0, reserved: 0, available: 0 };
   return {
     onHand: balance.onHand,
@@ -658,8 +668,8 @@ async function getAvailableStock(tx, productId) {
  * @param {Date} [params.to] - Filter by date to
  * @returns {Promise<{items: Array, total: number}>}
  */
-async function getMovements(tx, { productId, skip = 0, take = 50, movementType, from, to }) {
-  const where = { productId: Number(productId) };
+async function getMovements(tx, { productId, skip = 0, take = 50, movementType, from, to, companyId = null }) {
+  const where = buildInventoryProductWhere(productId, companyId);
   if (movementType) where.movementType = movementType;
   if (from || to) {
     where.createdAt = {};
@@ -700,10 +710,10 @@ async function getMovements(tx, { productId, skip = 0, take = 50, movementType, 
  * @param {number} productId - Product ID
  * @returns {Promise<Array>}
  */
-async function getActiveReservations(tx, productId) {
+async function getActiveReservations(tx, productId, companyId = null) {
   return tx.inventoryReservation.findMany({
     where: {
-      productId: Number(productId),
+      ...buildInventoryProductWhere(productId, companyId),
       status: RESERVATION_STATUSES.ACTIVE,
       expiresAt: { gt: new Date() },
     },
@@ -729,9 +739,12 @@ async function getActiveReservations(tx, productId) {
  * @param {string} checkoutKey - Checkout key
  * @returns {Promise<Object|null>}
  */
-async function getReservationByCheckoutKey(tx, checkoutKey) {
-  return tx.inventoryReservation.findUnique({
-    where: { checkoutKey },
+async function getReservationByCheckoutKey(tx, checkoutKey, companyId = null) {
+  const where = companyId === null || companyId === undefined
+    ? { checkoutKey }
+    : { checkoutKey, product: { is: { companyId: Number(companyId), deletedAt: null } } };
+  const query = {
+    where,
     select: {
       id: true,
       productId: true,
@@ -745,7 +758,10 @@ async function getReservationByCheckoutKey(tx, checkoutKey) {
       releasedAt: true,
       createdAt: true,
     },
-  });
+  };
+  return companyId === null || companyId === undefined
+    ? tx.inventoryReservation.findUnique(query)
+    : tx.inventoryReservation.findFirst(query);
 }
 
 /**
