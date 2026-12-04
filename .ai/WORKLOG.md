@@ -1,11 +1,24 @@
-## 2026-12-03 — Current execution status (authoritative)
+## 2026-12-04 — Current execution status (authoritative)
 
-- **Latest verified code SHA:** `483c859dfd81399bfd1fd12ae52bb0a392c32355` on existing `main`.
-- **CI PASS:** [47192831119](https://github.com/gameacc2025/martest/actions/runs/47192831119) — 87 frontend/shared test files, 524 frontend/shared tests, 18 architecture/session tests, 1,986 backend tests; Website, Company and Admin production builds passed.
-- **Fresh PostgreSQL Migration PASS:** [47192831107](https://github.com/gameacc2025/martest/actions/runs/47192831107) — all 21 migrations applied; 101 Prisma models / 102 PostgreSQL tables; model/table parity and all 101 table / 1,009 scalar-column comments passed.
-- **Runtime + Browser PASS:** [47192831108](https://github.com/gameacc2025/martest/actions/runs/47192831108) — Compose health, migrations/parity, seeds twice, retail seed idempotency, catalog/checkout, B2C order/sandbox-payment/reservation, price-tier and inventory concurrency, notification idempotency, CRM transaction/concurrency, role grants, 12/12 Playwright tests and teardown.
+- **Latest verified code SHA:** `1c6b5ebbe263cc936b11888263f64e518a5b1ede` on existing `main`.
+- **CI PASS:** [47275279167](https://github.com/gameacc2025/martest/actions/runs/47275279167) — 87 frontend/shared test files, 524 frontend/shared tests, 18 architecture/session tests, 1,987 backend tests; Website, Company and Admin production builds passed.
+- **Fresh PostgreSQL Migration PASS:** [47275279458](https://github.com/gameacc2025/martest/actions/runs/47275279458) — all 21 migrations applied; 101 Prisma models / 102 PostgreSQL tables; model/table parity and all 101 table / 1,009 scalar-column comments passed.
+- **Runtime + Browser PASS:** [47275279131](https://github.com/gameacc2025/martest/actions/runs/47275279131) — Compose health, migrations/parity, seeds twice, retail seed idempotency, catalog/checkout, B2C order/sandbox-payment/reservation, price-tier and inventory concurrency, notification idempotency, CRM transaction/concurrency, role grants, 12/12 Playwright tests and teardown.
 - **Support attachment rollback fix:** uploaded files are removed when attachment metadata creation or transactional notification work fails; regression test simulates a DB rollback.
+- **Product nested-write tenant fix:** revalidate product ownership inside all 11 write transactions (product edit/delete, price tiers, images and documents); nested child update/delete queries include their parent product ID. A regression test simulates ownership transfer between preflight and transaction start.
 - **Not verified:** owner-local Windows workspace, local Docker daemon, local/shared PostgreSQL and production. GitHub-hosted disposable runtime does not prove those environments are upgraded.
+
+
+## 2026-12-04 — PRODUCT-NESTED-TENANT-REVALIDATION-01 — Recheck ownership inside write transactions
+- **Status:** DONE
+- **Finding:** Product ownership was checked before a write transaction, leaving a stale-authorization window if a company transfer occurred before the transaction began.
+- **Changes:** Made `assertCanManageProductById` transaction-client aware and re-ran it inside 11 product write transactions: update/delete product, create/update/delete price tier, upload/delete image, set primary image, sort images, upload/delete document. Added parent `productId` filters to nested tier/image/document update/delete operations so child IDs cannot be mutated after reassignment to another product.
+- **Regression:** Added a test that transfers the product to another company between the initial authorization read and transaction start; the write is denied and no price tier/history is created.
+- **Files:** `backend/src/modules/products/product.service.js`; `backend/src/modules/products/product.service.test.js`.
+- **CMS sink review:** Confirmed Magazine, About Us, Contact Us and Terms/Privacy render through the shared browser sanitizer; Admin Article/Page management uses editor inputs rather than direct `v-html`. This was a targeted CMS review, not a repository-wide proof that no other HTML sink exists.
+- **Verification:** [CI 47275279167](https://github.com/gameacc2025/martest/actions/runs/47275279167) PASS — 87 frontend/shared files / 524 tests, 18 architecture/session tests, 1,987 backend tests, all three production builds. [Fresh PostgreSQL migration 47275279458](https://github.com/gameacc2025/martest/actions/runs/47275279458) PASS — all 21 migrations, 101 Prisma models / 102 tables, 1,009 scalar-column comments. [Runtime 47275279131](https://github.com/gameacc2025/martest/actions/runs/47275279131) PASS — seeds twice, B2C order/payment/reservation, B2B RFQ, concurrency, role grants, 12/12 Playwright tests and teardown.
+- **Commit / push:** `1c6b5ebbe263cc936b11888263f64e518a5b1ede`; pushed directly to existing `main`; remote HEAD and all three workflows verified.
+- **Next:** continue route-wide tenant/IDOR review outside the audited Product paths; scan remaining HTML/Markdown sinks; keep B2B and B2C regression journeys together.
 
 ---
 
@@ -22,8 +35,8 @@
 - **Finding:** `uploadAttachment` stored the file before the Prisma transaction; a transaction failure (including transactional notification failure) left an unreferenced file.
 - **Changes:** wrapped attachment metadata/notification transaction in cleanup-on-error; `removeStoredFile` now removes the newly stored key before the original error is rethrown. Added a regression test with a simulated transaction failure and filesystem cleanup assertion.
 - **Files:** `backend/src/modules/support/support.service.js`; `backend/src/modules/support/support.service.test.js`.
-- **Verification:** CI PASS — 87 frontend/shared test files / 524 tests, 18 architecture/session tests, 1,986 backend tests, three production builds. Fresh PostgreSQL migration PASS — 21 migrations, 101 Prisma models / 102 tables, 1,009 scalar-column comments. Runtime PASS — seed idempotency, B2C order/payment/reservation and B2B RFQ, concurrency checks, 12/12 Playwright tests, teardown.
-- **Commit / push:** `483c859dfd81399bfd1fd12ae52bb0a392c32355`; pushed directly to existing `main`; remote HEAD verified at the same SHA.
+- **Verification:** CI PASS — 87 frontend/shared test files / 524 tests, 18 architecture/session tests, 1,987 backend tests, three production builds. Fresh PostgreSQL migration PASS — 21 migrations, 101 Prisma models / 102 tables, 1,009 scalar-column comments. Runtime PASS — seed idempotency, B2C order/payment/reservation and B2B RFQ, concurrency checks, 12/12 Playwright tests, teardown.
+- **Commit / push:** `1c6b5ebbe263cc936b11888263f64e518a5b1ede`; pushed directly to existing `main`; remote HEAD verified at the same SHA.
 - **Read-only security review:** Address ownership, Company route context, CRM STAFF+permission guards, Support ticket/attachment scope, Inquiry buyer/supplier response scope, B2C customer order ownership and B2B seller-order company scope were inspected. No new cross-tenant bypass was confirmed in these reviewed paths; this is not a complete route-wide audit.
 - **Next:** continue P0 review of Product nested resources, remaining API domains and all rich HTML/Markdown sinks; retain B2B and B2C regression coverage.
 nsume/invalidation already have explicit audit producers. Notification read/folder/preference mutations are transaction-audited. Delivery attempts remain in the operational `NotificationDelivery` state table; there is currently no admin announcement route/caller. `ADMIN_ANNOUNCEMENT` is catalog-only and is explicitly documented as unavailable until audience, permission, idempotency, rate-limit and AuditLog design are implemented.

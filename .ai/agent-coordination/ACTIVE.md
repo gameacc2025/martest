@@ -8,29 +8,27 @@
 
 ## Latest verified source
 
-Code SHA: `483c859dfd81399bfd1fd12ae52bb0a392c32355`
+Code SHA: `1c6b5ebbe263cc936b11888263f64e518a5b1ede`
 
-- CI: [47192831119](https://github.com/gameacc2025/martest/actions/runs/47192831119) — PASS (87 frontend/shared test files, 1,986 backend tests, 18 architecture/session tests, three builds).
-- Fresh PostgreSQL migrations: [47192831107](https://github.com/gameacc2025/martest/actions/runs/47192831107) — PASS (21 migrations, 101 Prisma models, 102 tables, 1,009 scalar columns and all model-table comments).
-- Runtime/browser: [47192831108](https://github.com/gameacc2025/martest/actions/runs/47192831108) — PASS (seed idempotency, retail/order/payment/reservation lifecycle, concurrency, CRM, role grants, 12/12 browser tests and teardown).
+- CI: [47275279167](https://github.com/gameacc2025/martest/actions/runs/47275279167) — PASS (87 frontend/shared files / 524 tests, 1,987 backend tests, 18 architecture/session tests, three builds).
+- Fresh PostgreSQL migrations: [47275279458](https://github.com/gameacc2025/martest/actions/runs/47275279458) — PASS (21 migrations, 101 Prisma models, 102 tables, 1,009 scalar columns and complete comments).
+- Runtime/browser: [47275279131](https://github.com/gameacc2025/martest/actions/runs/47275279131) — PASS (seed idempotency, B2C order/payment/reservation, B2B RFQ, concurrency, role grants, 12/12 browser tests and teardown).
 
-## Completed latest slices
+## Completed latest slice
 
-- Company status RBAC requires `companies.activate` for ACTIVE and `companies.deactivate` for INACTIVE/SUSPENDED; opposite-direction transitions are denied.
-- User access AuditLog captures previous and next `AccessProfile.isActive` values.
-- Support attachment storage keys are constrained to one generated filename inside the attachment root; traversal keys fail closed.
-- Attachment DB metadata is deleted transactionally before physical file removal; rollback leaves the original file intact.
-- Upload files are removed if attachment metadata/notification transaction fails; simulated rollback regression test passes.
-- PostgreSQL comments are checked for all 101 Prisma model tables and 1,009 scalar columns.
-- CMS sanitization, Support SLA warning/audit, Storefront, retail lifecycle and read-only Admin oversight remain in place.
-- B2C customer sandbox order/payment and B2B company RFQ both pass the same runtime/browser acceptance.
+- Product ownership is revalidated inside 11 write transactions: product update/delete, price-tier create/update/delete, image upload/delete/primary/sort and document upload/delete.
+- Child update/delete queries include the parent product ID.
+- Regression test simulates ownership transfer after preflight authorization and confirms the nested write fails closed.
+- Targeted CMS spot-check confirms Magazine, About Us, Contact Us and Terms/Privacy use the shared browser sanitizer; Admin Article/Page management uses editor inputs rather than direct HTML rendering.
+- Support attachment rollback cleanup, storage-path validation, transactional metadata deletion and PostgreSQL comments are covered by prior verified slices.
+- B2C customer sandbox order/payment and B2B company RFQ pass the same runtime/browser acceptance.
 
 ## Remaining work — priority order
 
-1. **P0 Security:** continue Product nested-resource and remaining route IDOR review; Address, Company, CRM, Support, Inquiry and B2C/B2B order scopes were inspected in the latest pass. Audit remaining rich-HTML/Markdown sinks.
+1. **P0 Security:** continue route-wide tenant/IDOR audit for unreviewed domains and nested-resource reads/downloads; complete repository-wide HTML/Markdown sink discovery.
 2. **P1 Reporting:** obtain approved date-window, timezone, currency and performance-SLO semantics before changing all-time reports.
 3. **P1 UI/accessibility:** route-wide loading/empty/error, RTL, light/dark contrast, keyboard/focus, labels, zoom/reflow and browser verification.
-4. **P1/P2 providers and owner environment:** SMTP/Twilio and owner Windows/Docker/shared DB require real configured environments and approved test recipients.
+4. **P1/P2 providers and owner environment:** SMTP/Twilio and owner Windows/Docker/shared DB require configured environments and approved test recipients.
 5. **P2/P3 commercial/legal:** live payment/webhooks, cancellation, returns/refunds, tax/shipping/commission, finance/settlement, AuditLog retention and production require explicit owner/legal/provider decisions. Keep these fail-closed.
 
 ## Execution rules
