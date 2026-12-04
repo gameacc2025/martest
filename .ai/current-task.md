@@ -3,20 +3,28 @@
 **Updated:** 2026-12-04  
 **Repository:** `gameacc2025/martest`  
 **Branch:** existing `main` only  
-**Latest verified code SHA:** `1c6b5ebbe263cc936b11888263f64e518a5b1ede`
+**Latest verified code SHA:** `a02f36bc1b680895a8f6351fdfd0ccb2a06ee7d9`
 
 ## Verified acceptance
 
-- **CI PASS:** [47275279167](https://github.com/gameacc2025/martest/actions/runs/47275279167) — 87 frontend/shared test files / 524 tests, 18 architecture/session tests, 1,987 backend tests; Website, Company and Admin production builds passed.
-- **Migration PASS:** [47275279458](https://github.com/gameacc2025/martest/actions/runs/47275279458) — all 21 migrations applied to fresh PostgreSQL; 101 Prisma models / 102 PostgreSQL tables; schema parity and all 101 model-table / 1,009 scalar-column comments passed.
-- **Runtime + Browser PASS:** [47275279131](https://github.com/gameacc2025/martest/actions/runs/47275279131) — Compose health, migrations, model parity, seeds twice, retail seed idempotency, catalog/checkout, B2C order/sandbox-payment/reservation, price-tier/inventory concurrency, notification idempotency, CRM transaction/concurrency, role grants, 12/12 Playwright tests and teardown.
+- **CI PASS:** [47276221754](https://github.com/gameacc2025/martest/actions/runs/47276221754) — 87 frontend/shared test files / 524 tests, 18 architecture/session tests, 1,988 backend tests; Website, Company and Admin production builds passed.
+- **Migration PASS:** [47276221718](https://github.com/gameacc2025/martest/actions/runs/47276221718) — all 21 migrations applied to fresh PostgreSQL; 101 Prisma models / 102 PostgreSQL tables; schema parity and all 101 model-table / 1,009 scalar-column comments passed.
+- **Runtime + Browser PASS:** [47276221894](https://github.com/gameacc2025/martest/actions/runs/47276221894) — Compose health, migrations, model parity, seeds twice, retail seed idempotency, catalog/checkout, B2C order/sandbox-payment/reservation, price-tier/inventory concurrency, notification idempotency, CRM transaction/concurrency, role grants, 12/12 Playwright tests and teardown.
+
+
+## Completed latest slice — Inventory read wiring
+
+- Fixed four inventory controller/service signature mismatches by passing the Prisma client to balance, available-stock, movement and active-reservation reads.
+- Added a regression test that checks all four handlers forward the expected client and product ID.
+- Commit: `a02f36bc1b680895a8f6351fdfd0ccb2a06ee7d9`, pushed directly to existing `main`.
+- Exact-SHA CI, fresh PostgreSQL migration validation and runtime/browser acceptance all PASS.
 
 ## Completed latest slice — Product nested-write tenant revalidation
 
 - Product ownership is revalidated inside all 11 write transactions, covering product update/delete, price-tier create/update/delete, image upload/delete/primary/sort and document upload/delete.
 - Nested child update/delete filters include the parent `productId`, preventing a child identifier from being applied outside its owning product.
 - Regression test simulates a company ownership transfer after preflight authorization and before transaction start; mutation is rejected without creating a price tier or history.
-- Commit: `1c6b5ebbe263cc936b11888263f64e518a5b1ede`, pushed directly to existing `main`.
+- Commit: `a02f36bc1b680895a8f6351fdfd0ccb2a06ee7d9`, pushed directly to existing `main`.
 - CMS consumer spot-check: Magazine, About Us, Contact Us and Terms/Privacy use the shared browser sanitizer; Admin Article/Page screens use editor inputs, not direct `v-html`. This is not a full repository-wide sink audit.
 
 ## Previously completed controls

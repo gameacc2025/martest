@@ -8,14 +8,15 @@
 
 ## Latest verified source
 
-Code SHA: `1c6b5ebbe263cc936b11888263f64e518a5b1ede`
+Code SHA: `a02f36bc1b680895a8f6351fdfd0ccb2a06ee7d9`
 
-- CI: [47275279167](https://github.com/gameacc2025/martest/actions/runs/47275279167) — PASS (87 frontend/shared files / 524 tests, 1,987 backend tests, 18 architecture/session tests, three builds).
-- Fresh PostgreSQL migrations: [47275279458](https://github.com/gameacc2025/martest/actions/runs/47275279458) — PASS (21 migrations, 101 Prisma models, 102 tables, 1,009 scalar columns and complete comments).
-- Runtime/browser: [47275279131](https://github.com/gameacc2025/martest/actions/runs/47275279131) — PASS (seed idempotency, B2C order/payment/reservation, B2B RFQ, concurrency, role grants, 12/12 browser tests and teardown).
+- CI: [47276221754](https://github.com/gameacc2025/martest/actions/runs/47276221754) — PASS (87 frontend/shared files / 524 tests, 1,988 backend tests, 18 architecture/session tests, three builds).
+- Fresh PostgreSQL migrations: [47276221718](https://github.com/gameacc2025/martest/actions/runs/47276221718) — PASS (21 migrations, 101 Prisma models, 102 tables, 1,009 scalar columns and complete comments).
+- Runtime/browser: [47276221894](https://github.com/gameacc2025/martest/actions/runs/47276221894) — PASS (seed idempotency, B2C order/payment/reservation, B2B RFQ, concurrency, role grants, 12/12 browser tests and teardown).
 
 ## Completed latest slice
 
+- Inventory reads now pass the Prisma client correctly to all four transaction-aware service queries; controller regression test verifies each argument.
 - Product ownership is revalidated inside 11 write transactions: product update/delete, price-tier create/update/delete, image upload/delete/primary/sort and document upload/delete.
 - Child update/delete queries include the parent product ID.
 - Regression test simulates ownership transfer after preflight authorization and confirms the nested write fails closed.

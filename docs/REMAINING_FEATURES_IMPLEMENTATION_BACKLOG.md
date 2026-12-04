@@ -1,11 +1,12 @@
 ## 2026-12-04 — Current execution status (authoritative)
 
-- **Latest verified application code SHA:** `1c6b5ebbe263cc936b11888263f64e518a5b1ede` on existing `main`; B2B and B2C remain active in parallel.
-- **CI PASS:** [47275279167](https://github.com/gameacc2025/martest/actions/runs/47275279167) — 87 frontend/shared test files / 524 tests, 18 architecture/session tests, 1,987 backend tests; all three frontend builds passed.
-- **Database Migration PASS:** [47275279458](https://github.com/gameacc2025/martest/actions/runs/47275279458) — all 21 migrations applied; 101 Prisma models / 102 PostgreSQL tables; schema parity and all 101 model-table / 1,009 scalar-column comments passed.
-- **Runtime + Browser PASS:** [47275279131](https://github.com/gameacc2025/martest/actions/runs/47275279131) — Compose health, migrations/parity, seeds twice, retail seed idempotency, catalog/checkout, B2C order/payment/reservation, concurrency, notifications, CRM transaction/concurrency, role grants, 12/12 Playwright tests and teardown.
+- **Latest verified application code SHA:** `a02f36bc1b680895a8f6351fdfd0ccb2a06ee7d9` on existing `main`; B2B and B2C remain active in parallel.
+- **CI PASS:** [47276221754](https://github.com/gameacc2025/martest/actions/runs/47276221754) — 87 frontend/shared test files / 524 tests, 18 architecture/session tests, 1,988 backend tests; all three frontend builds passed.
+- **Database Migration PASS:** [47276221718](https://github.com/gameacc2025/martest/actions/runs/47276221718) — all 21 migrations applied; 101 Prisma models / 102 PostgreSQL tables; schema parity and all 101 model-table / 1,009 scalar-column comments passed.
+- **Runtime + Browser PASS:** [47276221894](https://github.com/gameacc2025/martest/actions/runs/47276221894) — Compose health, migrations/parity, seeds twice, retail seed idempotency, catalog/checkout, B2C order/payment/reservation, concurrency, notifications, CRM transaction/concurrency, role grants, 12/12 Playwright tests and teardown.
 - **P0 Support correction:** upload failure after physical storage now removes the stored file when the DB metadata/notification transaction rolls back; regression test is included.
 - **P0 Product correction:** ownership is revalidated inside 11 product write transactions; nested child mutations are constrained by parent product ID; regression test simulates a company transfer between preflight and transaction start.
+- **Inventory correction:** four controller read handlers now pass Prisma Client to the transaction-aware service methods; argument-forwarding regression test passes.
 - **Security review completed in this pass:** Address ownership, Company route context, CRM STAFF/permission gates, Support ticket/attachment scope, Inquiry buyer/supplier response scope, B2C customer-order ownership and B2B seller-order company scope inspected. No new cross-tenant bypass confirmed in those reviewed paths; remaining domains are not yet fully audited.
 - **Not verified:** owner-local Windows workspace, local Docker daemon, local/shared PostgreSQL and production. GitHub-hosted disposable runtime does not prove those environments are upgraded.
 - **Remaining release gates:** remaining route-wide tenant/IDOR review outside the audited Product write paths; repository-wide HTML/Markdown sink discovery (targeted CMS sinks reviewed); F2 reporting semantics/performance SLO; F3–F5 visual/RTL/contrast/keyboard/zoom/reflow audit; SMTP/Twilio real-provider tests; AuditLog retention/legal decision; live payment, cancellation, returns/refunds, finance/settlement and production approval. Do not invent owner/legal/provider decisions.
@@ -18,7 +19,7 @@
 
 > **AD-4 is superseded:** B2C Retail, Cart, Checkout, Orders and Wishlist operate in parallel with B2B Inquiry/RFQ. Do not disable B2C or remove B2B Inquiry/RFQ.
 
-- **Latest verified application code SHA:** `1c6b5ebbe263cc936b11888263f64e518a5b1ede`.
+- **Latest verified application code SHA:** `a02f36bc1b680895a8f6351fdfd0ccb2a06ee7d9`.
 - **Verification:** CI [47150360353](https://github.com/gameacc2025/martest/actions/runs/47150360353) PASS — 87 frontend/shared files, 1,985 backend tests, 18 architecture/session tests and three builds. Fresh PostgreSQL [47150360089](https://github.com/gameacc2025/martest/actions/runs/47150360089) PASS — 21 migrations, 101 Prisma models / 102 tables, schema parity and 1,009 scalar-column comments. Runtime [47150359666](https://github.com/gameacc2025/martest/actions/runs/47150359666) PASS — seeds twice, retail/order/payment/reservation lifecycle, concurrency, notifications, CRM, role grants, 12/12 browser tests and teardown.
 - **P0/P1 RBAC correction:** Company ACTIVE requires `companies.activate`; INACTIVE/SUSPENDED require `companies.deactivate`. Opposite-direction transitions are denied by regression tests.
 - **Audit integrity correction:** User access-state AuditLog records the previous and next `AccessProfile.isActive` values.
@@ -28,6 +29,7 @@
 - **P2 Storefront #87:** public brand directory/count API and filter, homepage brand strip, URL-backed brand/category filters and local three-product comparison implemented. Unverified testimonials hidden.
 - **B2C/B2B:** sandbox coexistence remains active; same runtime/browser acceptance verifies customer B2C order/payment alongside company B2B RFQ. Live payments/refunds/payouts, shipping/tax/commission and returns/cancellation remain fail-closed pending owner approval.
 - **Latest Product security slice:** revalidated tenant ownership inside 11 write transactions and constrained nested child update/delete queries by parent product ID; regression test and exact-SHA workflows pass.
+- **Latest Inventory correction:** repaired Prisma client wiring for balance, available stock, movements and active reservations; regression test and exact-SHA workflows pass.
 - **Next priority:** continue route-wide tenant/IDOR review outside the audited Product paths; discover all remaining HTML/Markdown sinks and verify each consumer. Continue B2B and B2C in parallel.
 - **Other release gates:** F2 date/timezone/currency/performance contract; F3–F5 visual/accessibility/RTL/keyboard/zoom/reflow audit; AuditLog retention/legal decision; owner-local environment; SMTP/Twilio/payment provider and production; commercial returns/refunds/settlement decisions. Keep blocked actions disabled.
 
