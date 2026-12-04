@@ -302,6 +302,20 @@ async function createUser(data, caller) {
  * Personal fields go to Profile; company relation goes to
  * AccessProfile. The User row only owns email/phone/status.
  */
+async function removeOutOfScopeUserRoles(tx, userId, targetAccessType) {
+  const assignedRoles = await tx.userRole.findMany({
+    where: { userId },
+    select: { roleId: true, role: { select: { name: true, scope: true } } },
+  });
+  const removedRoleIds = assignedRoles
+    .filter((entry) => entry.role?.scope !== targetAccessType || entry.role?.name === SUPER_ADMIN_ROLE)
+    .map((entry) => entry.roleId);
+  if (removedRoleIds.length) {
+    await tx.userRole.deleteMany({ where: { userId, roleId: { in: removedRoleIds } } });
+  }
+  return removedRoleIds;
+}
+
 async function updateUser(userId, data, caller) {
   requireStaffContext(caller, 'edit user details');
   const existing = await prisma.user.findUnique({ where: { id: userId }, select: USER_SELECT });
@@ -355,6 +369,24 @@ async function updateUser(userId, data, caller) {
     accessData.companyId = data.companyId ? parseInt(data.companyId, 10) : null;
   }
   if (isSuperAdmin && data.type !== undefined) accessData.type = data.type;
+
+  const targetAccessType = accessData.type ?? existing.accessProfile?.type ?? 'CUSTOMER';
+  if (isSuperAdmin && Object.hasOwn(accessData, 'type') && !['STAFF', 'COMPANY', 'CUSTOMER'].includes(targetAccessType)) {
+    throw { statusCode: 400, code: 'INVALID_ACCESS_TYPE', message: 'نوع دسترسی معتبر نیست.' };
+  }
+  if (isSuperAdmin && targetAccessType === 'COMPANY' && (Object.hasOwn(accessData, 'type') || Object.hasOwn(accessData, 'companyId'))) {
+    const targetCompanyId = Number(accessData.companyId ?? existing.accessProfile?.companyId);
+    if (!Number.isSafeInteger(targetCompanyId) || targetCompanyId <= 0) {
+      throw { statusCode: 400, code: 'COMPANY_REQUIRED', message: 'برای حساب شرکتی، انتخاب شرکت الزامی است.' };
+    }
+    const company = await prisma.company.findUnique({ where: { id: targetCompanyId }, select: { id: true } });
+    if (!company) throw { statusCode: 404, code: 'COMPANY_NOT_FOUND', message: 'شرکت یافت نشد.' };
+    accessData.companyId = targetCompanyId;
+  } else if (isSuperAdmin && targetAccessType === 'STAFF' && Object.hasOwn(accessData, 'type')) {
+    accessData.companyId = null;
+  } else if (isSuperAdmin && targetAccessType === 'STAFF' && accessData.companyId != null) {
+    throw { statusCode: 400, code: 'STAFF_COMPANY_NOT_ALLOWED', message: 'کاربر STAFF نمی‌تواند به شرکت متصل باشد.' };
+  }
   if (data.isAccessActive !== undefined && !!data.isAccessActive !== !!existing.accessProfile?.isActive) {
     const requiredPermission = data.isAccessActive ? 'users.activate' : 'users.deactivate';
     if (!isSuperAdmin && !caller.permissions?.includes(requiredPermission) && !caller.permissions?.includes('*')) {
@@ -367,7 +399,11 @@ async function updateUser(userId, data, caller) {
     accessData.isActive = !!data.isAccessActive;
   }
 
+  let removedOutOfScopeRoleIds = [];
   await prisma.$transaction(async (tx) => {
+    if (isSuperAdmin && (Object.hasOwn(accessData, 'type') || (targetAccessType === 'COMPANY' && Object.hasOwn(accessData, 'companyId')))) {
+      removedOutOfScopeRoleIds = await removeOutOfScopeUserRoles(tx, userId, targetAccessType);
+    }
     if (Object.keys(userData).length) {
       await tx.user.update({ where: { id: userId }, data: userData });
     }
@@ -397,7 +433,7 @@ async function updateUser(userId, data, caller) {
         entityType: 'User',
         entityId: userId,
         source: caller.accessType === 'COMPANY' ? 'COMPANY' : 'ADMIN',
-        metadata: { changedFields: [...new Set(changedFields)].sort() },
+        metadata: { changedFields: [...new Set(changedFields)].sort(), removedOutOfScopeRoleIds },
         before: {
           status: existing.status,
           accessType: existing.accessProfile?.type || null,
@@ -620,16 +656,7 @@ async function moveUserToCompany(userId, companyId, caller) {
   }
 
   await prisma.$transaction(async (tx) => {
-    const assignedRoles = await tx.userRole.findMany({
-      where: { userId },
-      select: { roleId: true, role: { select: { name: true, scope: true } } },
-    });
-    const outOfScopeRoleIds = assignedRoles
-      .filter((entry) => entry.role?.scope !== 'COMPANY' || entry.role?.name === SUPER_ADMIN_ROLE)
-      .map((entry) => entry.roleId);
-    if (outOfScopeRoleIds.length) {
-      await tx.userRole.deleteMany({ where: { userId, roleId: { in: outOfScopeRoleIds } } });
-    }
+    const outOfScopeRoleIds = await removeOutOfScopeUserRoles(tx, userId, 'COMPANY');
     await tx.accessProfile.upsert({
       where: { userId },
       create: { userId, type: 'COMPANY', companyId: targetCompanyId, isActive: true },

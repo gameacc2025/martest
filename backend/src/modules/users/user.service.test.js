@@ -695,6 +695,51 @@ test('updateUser: only a SUPER_ADMIN may change companyId/type', async () => {
   assert.equal(calls.accessProfileUpsert.length, 0);
 });
 
+test('updateUser: changing STAFF to COMPANY removes STAFF and SUPER_ADMIN roles before changing access context', async () => {
+  resetMocks();
+  fx.userById = dbUser({ accessProfile: { id: 1, type: 'STAFF', companyId: null, isActive: true } });
+  fx.company = { id: 20 };
+  fx.assignedRoles = [
+    { roleId: 1, role: { name: SUPER_ADMIN_ROLE, scope: 'STAFF' } },
+    { roleId: 2, role: { name: 'STAFF_EDITOR', scope: 'STAFF' } },
+    { roleId: 3, role: { name: 'COMPANY_ADMIN', scope: 'COMPANY' } },
+  ];
+
+  await updateUser(5, { type: 'COMPANY', companyId: '20' }, caller({ roles: [SUPER_ADMIN_ROLE] }));
+
+  assert.deepEqual(calls.userRoleDeleteMany[0], { where: { userId: 5, roleId: { in: [1, 2] } } });
+  assert.equal(calls.accessProfileUpsert[0].update.type, 'COMPANY');
+  assert.equal(calls.accessProfileUpsert[0].update.companyId, 20);
+  assert.deepEqual(calls.audit.at(-1).data.metadata.extra.removedOutOfScopeRoleIds, [1, 2]);
+});
+
+test('updateUser: changing COMPANY to STAFF clears company scope and removes COMPANY and SUPER_ADMIN roles', async () => {
+  resetMocks();
+  fx.userById = dbUser({ accessProfile: { id: 1, type: 'COMPANY', companyId: 20, isActive: true } });
+  fx.assignedRoles = [
+    { roleId: 4, role: { name: 'COMPANY_ADMIN', scope: 'COMPANY' } },
+    { roleId: 5, role: { name: SUPER_ADMIN_ROLE, scope: 'STAFF' } },
+  ];
+
+  await updateUser(5, { type: 'STAFF' }, caller({ roles: [SUPER_ADMIN_ROLE] }));
+
+  assert.deepEqual(calls.userRoleDeleteMany[0], { where: { userId: 5, roleId: { in: [4, 5] } } });
+  assert.equal(calls.accessProfileUpsert[0].update.type, 'STAFF');
+  assert.equal(calls.accessProfileUpsert[0].update.companyId, null);
+});
+
+
+test('updateUser: changing type to COMPANY requires a valid company', async () => {
+  resetMocks();
+  fx.userById = dbUser({ accessProfile: { id: 1, type: 'STAFF', companyId: null } });
+
+  await assert.rejects(
+    () => updateUser(5, { type: 'COMPANY' }, caller({ roles: [SUPER_ADMIN_ROLE] })),
+    (err) => err.statusCode === 400 && err.code === 'COMPANY_REQUIRED',
+  );
+  assert.equal(calls.accessProfileUpsert.length, 0);
+});
+
 test('updateUser: a SUPER_ADMIN can move a user to a different company via companyId', async () => {
   resetMocks();
   fx.userById = dbUser({ accessProfile: { companyId: 10 } });
