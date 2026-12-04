@@ -34,7 +34,7 @@ async function assertCompanyProductScope(request, productId, reply) {
 async function getBalance(request, reply) {
   const productId = toPositiveInt(request.params.id, 'productId');
   if (!(await assertCompanyProductScope(request, productId, reply))) return;
-  const balance = await svc.getBalance(productId);
+  const balance = await svc.getBalance(prisma, productId);
   if (!balance) return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Inventory balance not found' } });
   return reply.send(success({
     ...balance,
@@ -45,7 +45,7 @@ async function getBalance(request, reply) {
 async function getAvailableStock(request, reply) {
   const productId = toPositiveInt(request.params.id, 'productId');
   if (!(await assertCompanyProductScope(request, productId, reply))) return;
-  const stock = await svc.getAvailableStock(productId);
+  const stock = await svc.getAvailableStock(prisma, productId);
   return reply.send(success(stock));
 }
 
@@ -55,7 +55,7 @@ async function listMovements(request, reply) {
   const { page, limit, skip, take } = getPaginationParams(request.query);
   const { movementType, from, to } = request.query;
 
-  const { items, total } = await svc.getMovements({
+  const { items, total } = await svc.getMovements(prisma, {
     productId,
     skip,
     take,
@@ -70,7 +70,7 @@ async function listMovements(request, reply) {
 async function listActiveReservations(request, reply) {
   const productId = toPositiveInt(request.params.id, 'productId');
   if (!(await assertCompanyProductScope(request, productId, reply))) return;
-  const reservations = await svc.getActiveReservations(productId);
+  const reservations = await svc.getActiveReservations(prisma, productId);
   return reply.send(success(reservations));
 }
 

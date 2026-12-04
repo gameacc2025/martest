@@ -21,6 +21,7 @@ let receivedArgs = null;
 let ownedProduct = null;
 let productScopeQuery = null;
 let balanceCalls = 0;
+const inventoryReadCalls = {};
 let reservationLookup = null;
 
 const dbMock = {
@@ -39,10 +40,10 @@ injectMock('../../config/db', dbMock);
 
 injectMock('./inventory.service', {
   INVENTORY_MOVEMENT_TYPES: { RECEIPT: 'RECEIPT' },
-  getBalance: async (productId) => { balanceCalls++; return { productId, onHand: 5, reserved: 1 }; },
-  getAvailableStock: async (productId) => ({ productId, available: 4 }),
-  getMovements: async () => ({ items: [], total: 0 }),
-  getActiveReservations: async () => [],
+  getBalance: async (client, productId) => { inventoryReadCalls.balance = { client, productId }; balanceCalls++; return { productId, onHand: 5, reserved: 1 }; },
+  getAvailableStock: async (client, productId) => { inventoryReadCalls.available = { client, productId }; return { productId, available: 4 }; },
+  getMovements: async (client, options) => { inventoryReadCalls.movements = { client, options }; return { items: [], total: 0 }; },
+  getActiveReservations: async (client, productId) => { inventoryReadCalls.reservations = { client, productId }; return []; },
   getReservationByCheckoutKey: async (client, checkoutKey) => {
     reservationLookup = { client, checkoutKey };
     return { id: 1, productId: 77, checkoutKey };
@@ -135,6 +136,23 @@ test('COMPANY can read inventory only for its own product', async () => {
 
   assert.equal(balanceCalls, 1);
   assert.equal(response.data.available, 4);
+});
+
+test('inventory read handlers pass the Prisma client to every transaction-aware service query', async () => {
+  Object.keys(inventoryReadCalls).forEach((key) => delete inventoryReadCalls[key]);
+  const user = { id: 42, accessType: 'STAFF' };
+  const reply = { send(value) { return value; }, code() { return this; } };
+
+  await controller.getBalance({ params: { id: '77' }, user }, reply);
+  await controller.getAvailableStock({ params: { id: '77' }, user }, reply);
+  await controller.listMovements({ params: { id: '77' }, query: { page: 1, limit: 10 }, user }, reply);
+  await controller.listActiveReservations({ params: { id: '77' }, user }, reply);
+
+  assert.deepEqual(inventoryReadCalls.balance, { client: dbMock, productId: 77 });
+  assert.deepEqual(inventoryReadCalls.available, { client: dbMock, productId: 77 });
+  assert.equal(inventoryReadCalls.movements.client, dbMock);
+  assert.equal(inventoryReadCalls.movements.options.productId, 77);
+  assert.deepEqual(inventoryReadCalls.reservations, { client: dbMock, productId: 77 });
 });
 
 test('reservation lookup receives the Prisma client and applies company ownership checks', async () => {
