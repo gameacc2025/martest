@@ -2396,6 +2396,10 @@ test('getProductHistory: requires products.read for a management caller', async 
 test('getProductHistory: company can read its own status timeline', async () => {
   fx.product = draftProduct({ companyId: 10 });
   assert.deepEqual(await service.getProductHistory(1, companyA), []);
+  assert.deepEqual(calls['productStatusHistory.findMany'].at(-1).where, {
+    productId: 1,
+    product: { is: { companyId: 10, deletedAt: null } },
+  });
 });
 
 test('getProductHistory: another company receives 404 and no audit query', async () => {
@@ -2440,6 +2444,10 @@ test('getProductActivityLog: requires products.read for a management caller', as
 test('getProductActivityLog: company can read its own activity rows', async () => {
   fx.product = draftProduct({ companyId: 10 });
   assert.deepEqual(await service.getProductActivityLog(1, companyA), []);
+  assert.deepEqual(calls['productActivityLog.findMany'].at(-1).where, {
+    productId: 1,
+    product: { is: { companyId: 10, deletedAt: null } },
+  });
 });
 
 test('getProductActivityLog: another company receives 404 and no audit query', async () => {

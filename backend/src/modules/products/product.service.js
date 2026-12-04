@@ -144,6 +144,16 @@ function isCompanyUser(caller) {
     && !isSuperAdmin(caller);
 }
 
+function buildProductChildReadWhere(productId, caller) {
+  const where = { productId: Number(productId) };
+  if (isCompanyUser(caller)) {
+    // Reapply tenant scope in the child query itself so a concurrent product
+    // transfer cannot expose its history after the preflight ownership check.
+    where.product = { is: { companyId: Number(caller.companyId), deletedAt: null } };
+  }
+  return where;
+}
+
 function assertCanReadProduct(product, caller) {
   if (isSuperAdmin(caller)) return;
   if (!caller || !Array.isArray(caller.permissions) || !caller.permissions.includes('products.read')) {
@@ -1881,7 +1891,7 @@ async function getProductHistory(productId, caller) {
   assertCanReadProduct(product, caller);
 
   const history = await prisma.productStatusHistory.findMany({
-    where: { productId: id },
+    where: buildProductChildReadWhere(id, caller),
     orderBy: { createdAt: 'desc' },
     include: {
       changedBy: { select: { id: true, email: true, profile: { select: { firstName: true, lastName: true } } } },
@@ -1902,7 +1912,7 @@ async function getProductActivityLog(productId, caller) {
   assertCanReadProduct(product, caller);
 
   return prisma.productActivityLog.findMany({
-    where: { productId: id },
+    where: buildProductChildReadWhere(id, caller),
     orderBy: { createdAt: 'desc' },
     include: {
       actor: { select: { id: true, email: true, profile: { select: { firstName: true, lastName: true } } } },
