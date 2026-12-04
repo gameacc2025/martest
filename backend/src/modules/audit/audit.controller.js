@@ -106,6 +106,13 @@ async function getAuditLogByIdHandler(request, reply) {
  * Export audit logs as CSV or JSON.
  * Query params: format (csv|json), action, entityType, entityId, userId, ipAddress, severity, dateFrom, dateTo, sortBy, sortOrder
  */
+function escapeCsvCell(value) {
+  if (value === null || value === undefined) return '';
+  const text = typeof value === 'object' ? JSON.stringify(value) : String(value);
+  // Quoted CSV cells can still be evaluated as spreadsheet formulas.
+  const safeText = /^[\s\u0000-\u001F\uFEFF]*[=+\-@]/.test(text) ? "'" + text : text;
+  return '"' + safeText.replace(/"/g, '""') + '"';
+}
 async function exportAuditLogsHandler(request, reply) {
   const user = request.user;
   requireStaffAccess(user);
@@ -145,12 +152,7 @@ async function exportAuditLogsHandler(request, reply) {
     const headers = ['id', 'action', 'entityType', 'entityId', 'userId', 'userEmail', 'userPhone', 'ipAddress', 'userAgent', 'severity', 'metadata', 'createdAt'];
     const csvRows = [
       headers.join(','),
-      ...logs.map(log => headers.map(h => {
-        const value = log[h];
-        if (value === null || value === undefined) return '';
-        if (typeof value === 'object') return '"' + JSON.stringify(value).replace(/"/g, '""') + '"';
-        return '"' + String(value).replace(/"/g, '""') + '"';
-      }).join(','))
+      ...logs.map(log => headers.map(h => escapeCsvCell(log[h])).join(','))
     ];
     const csv = csvRows.join('\n');
 
