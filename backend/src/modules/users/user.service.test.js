@@ -61,6 +61,7 @@ const calls = {
   roleFindMany: [],
   roleFindUnique: [],
   userRoleDeleteMany: [],
+  userRoleFindMany: [],
   userRoleCreate: [],
   userRoleCount: [],
   companyFindUnique: [],
@@ -82,6 +83,7 @@ function resetMocks() {
     roles: [], // prisma.role.findMany
     company: null, // prisma.company.findUnique
     superAdminCount: 1,
+    assignedRoles: [],
     createdUser: { id: 100 },
   };
 }
@@ -148,6 +150,7 @@ const mockPrisma = {
     },
   },
   userRole: {
+    findMany: async (args) => { calls.userRoleFindMany.push(args); return fx.assignedRoles; },
     deleteMany: async (args) => {
       calls.userRoleDeleteMany.push(args);
       return { count: 0 };
@@ -1034,7 +1037,7 @@ test('moveUserToCompany: returns NOT_FOUND for a missing user without creating a
 test('moveUserToCompany: upserts the AccessProfile to the target company as type COMPANY', async () => {
   resetMocks();
   fx.company = { id: 20, name: 'ACME' };
-  fx.userById = dbUser({ accessProfile: { companyId: 20 } });
+  fx.userById = dbUser({ accessProfile: { type: 'COMPANY', companyId: 10 } });
 
   await moveUserToCompany(5, 20, caller({ roles: [SUPER_ADMIN_ROLE] }));
 
@@ -1044,4 +1047,35 @@ test('moveUserToCompany: upserts the AccessProfile to the target company as type
   assert.equal(calls.audit.at(-1).data.action, 'USER_COMPANY_MOVED');
   assert.equal(calls.audit.at(-1).data.companyId, 20);
   assert.deepEqual(calls.audit.at(-1).data.metadata.after, { accessType: 'COMPANY', companyId: 20 });
+});
+
+test('moveUserToCompany: rejects STAFF and CUSTOMER accounts instead of converting their access context', async () => {
+  resetMocks();
+  fx.company = { id: 20, name: 'ACME' };
+  fx.userById = dbUser({ accessProfile: { type: 'STAFF', companyId: null } });
+
+  await assert.rejects(
+    () => moveUserToCompany(5, 20, caller({ roles: [SUPER_ADMIN_ROLE] })),
+    (err) => err.statusCode === 400 && err.code === 'USER_NOT_COMPANY',
+  );
+  assert.equal(calls.accessProfileUpsert.length, 0);
+  assert.equal(calls.userRoleFindMany.length, 0);
+  assert.equal(calls.audit.length, 0);
+});
+
+test('moveUserToCompany: removes out-of-scope roles before changing the company', async () => {
+  resetMocks();
+  fx.company = { id: 20, name: 'ACME' };
+  fx.userById = dbUser({ accessProfile: { type: 'COMPANY', companyId: 10 } });
+  fx.assignedRoles = [
+    { roleId: 1, role: { name: 'COMPANY_ADMIN', scope: 'COMPANY' } },
+    { roleId: 2, role: { name: SUPER_ADMIN_ROLE, scope: 'STAFF' } },
+    { roleId: 3, role: { name: 'STAFF_EDITOR', scope: 'STAFF' } },
+  ];
+
+  await moveUserToCompany(5, 20, caller({ roles: [SUPER_ADMIN_ROLE] }));
+
+  assert.deepEqual(calls.userRoleDeleteMany[0], { where: { userId: 5, roleId: { in: [2, 3] } } });
+  assert.equal(calls.audit.at(-1).data.metadata.extra.removedOutOfScopeRoleIds.length, 2);
+  assert.equal(calls.accessProfileUpsert[0].update.type, 'COMPANY');
 });

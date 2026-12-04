@@ -615,8 +615,21 @@ async function moveUserToCompany(userId, companyId, caller) {
   ]);
   if (!company) throw { statusCode: 404, code: 'COMPANY_NOT_FOUND', message: 'شرکت یافت نشد.' };
   if (!existing) throw { statusCode: 404, code: 'NOT_FOUND', message: 'کاربر یافت نشد.' };
+  if (existing.accessProfile?.type !== 'COMPANY') {
+    throw { statusCode: 400, code: 'USER_NOT_COMPANY', message: 'فقط کاربران دارای حساب شرکتی را می‌توان بین شرکت‌ها جابجا کرد.' };
+  }
 
   await prisma.$transaction(async (tx) => {
+    const assignedRoles = await tx.userRole.findMany({
+      where: { userId },
+      select: { roleId: true, role: { select: { name: true, scope: true } } },
+    });
+    const outOfScopeRoleIds = assignedRoles
+      .filter((entry) => entry.role?.scope !== 'COMPANY' || entry.role?.name === SUPER_ADMIN_ROLE)
+      .map((entry) => entry.roleId);
+    if (outOfScopeRoleIds.length) {
+      await tx.userRole.deleteMany({ where: { userId, roleId: { in: outOfScopeRoleIds } } });
+    }
     await tx.accessProfile.upsert({
       where: { userId },
       create: { userId, type: 'COMPANY', companyId: targetCompanyId, isActive: true },
@@ -633,6 +646,7 @@ async function moveUserToCompany(userId, companyId, caller) {
       source: 'ADMIN',
       before: { accessType: existing.accessProfile?.type || null, companyId: existing.accessProfile?.companyId || null },
       after: { accessType: 'COMPANY', companyId: targetCompanyId },
+      metadata: { removedOutOfScopeRoleIds: outOfScopeRoleIds },
     });
   });
 
