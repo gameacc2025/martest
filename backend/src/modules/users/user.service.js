@@ -375,13 +375,20 @@ async function updateUser(userId, data, caller) {
     throw { statusCode: 400, code: 'INVALID_ACCESS_TYPE', message: 'نوع دسترسی معتبر نیست.' };
   }
   if (isSuperAdmin && targetAccessType === 'COMPANY' && (Object.hasOwn(accessData, 'type') || Object.hasOwn(accessData, 'companyId'))) {
-    const targetCompanyId = Number(accessData.companyId ?? existing.accessProfile?.companyId);
-    if (!Number.isSafeInteger(targetCompanyId) || targetCompanyId <= 0) {
-      throw { statusCode: 400, code: 'COMPANY_REQUIRED', message: 'برای حساب شرکتی، انتخاب شرکت الزامی است.' };
+    const explicitCompanyDetach = Object.hasOwn(accessData, 'companyId')
+      && accessData.companyId === null
+      && !Object.hasOwn(accessData, 'type')
+      && existing.accessProfile?.type === 'COMPANY';
+    if (!explicitCompanyDetach) {
+      const rawCompanyId = Object.hasOwn(accessData, 'companyId') ? accessData.companyId : existing.accessProfile?.companyId;
+      const targetCompanyId = Number(rawCompanyId);
+      if (!Number.isSafeInteger(targetCompanyId) || targetCompanyId <= 0) {
+        throw { statusCode: 400, code: 'COMPANY_REQUIRED', message: 'برای حساب شرکتی، انتخاب شرکت الزامی است.' };
+      }
+      const company = await prisma.company.findUnique({ where: { id: targetCompanyId }, select: { id: true } });
+      if (!company) throw { statusCode: 404, code: 'COMPANY_NOT_FOUND', message: 'شرکت یافت نشد.' };
+      accessData.companyId = targetCompanyId;
     }
-    const company = await prisma.company.findUnique({ where: { id: targetCompanyId }, select: { id: true } });
-    if (!company) throw { statusCode: 404, code: 'COMPANY_NOT_FOUND', message: 'شرکت یافت نشد.' };
-    accessData.companyId = targetCompanyId;
   } else if (isSuperAdmin && targetAccessType === 'STAFF' && Object.hasOwn(accessData, 'type')) {
     accessData.companyId = null;
   } else if (isSuperAdmin && targetAccessType === 'STAFF' && accessData.companyId != null) {
