@@ -150,11 +150,11 @@ test('inventory read handlers pass the Prisma client to every transaction-aware 
   await controller.listActiveReservations({ params: { id: '77' }, user }, reply);
 
   assert.deepEqual(inventoryReadCalls.balance, { client: dbMock, productId: 77, companyId: null });
-  assert.deepEqual(inventoryReadCalls.available, { client: dbMock, productId: 77 });
+  assert.deepEqual(inventoryReadCalls.available, { client: dbMock, productId: 77, companyId: null });
   assert.equal(inventoryReadCalls.movements.client, dbMock);
   assert.equal(inventoryReadCalls.movements.options.productId, 77);
   assert.equal(inventoryReadCalls.movements.options.companyId, null);
-  assert.deepEqual(inventoryReadCalls.reservations, { client: dbMock, productId: 77 });
+  assert.deepEqual(inventoryReadCalls.reservations, { client: dbMock, productId: 77, companyId: null });
 });
 test('COMPANY inventory reads pass the verified company ID into each scoped service query', async () => {
   Object.keys(inventoryReadCalls).forEach((key) => delete inventoryReadCalls[key]);
